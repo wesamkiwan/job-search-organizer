@@ -8,6 +8,15 @@ minor release while the project is in early development (0.x).
 
 ## [Unreleased]
 
+### Added
+
+- Custom fields groundwork: a custom fields app with field definitions for applications,
+  job postings, companies and contacts (text, long text, number, money, date, yes / no,
+  single and multiple choice, link, email, rating), validated values stored in each
+  record's custom data, and settings to rename or hide built-in fields. A field's key and
+  type are fixed once it exists; deactivating keeps its data, deleting removes it. For
+  now managed in the admin; pages follow in the next step.
+
 ## [0.4.0] - 2026-11-28
 
 Phase 3: the analytics dashboard.

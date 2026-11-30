@@ -23,6 +23,9 @@ from organizer.applications.models import (
     Task,
 )
 from organizer.companies.models import Company, Contact
+from organizer.customfields.entities import Entity
+from organizer.customfields.models import FieldDefinition
+from organizer.customfields.types import FieldType
 from organizer.documents.models import (
     ApplicationDocument,
     Document,
@@ -223,3 +226,16 @@ class ApplicationDocumentFactory(DjangoModelFactory[ApplicationDocument]):
 
     application = factory.SubFactory(ApplicationFactory)
     document_version = factory.SubFactory(DocumentVersionFactory)
+
+
+# --- custom fields ---------------------------------------------------------------------
+
+
+class FieldDefinitionFactory(DjangoModelFactory[FieldDefinition]):
+    class Meta:
+        model = FieldDefinition
+
+    entity = Entity.APPLICATION
+    key = factory.Sequence(lambda n: f"field_{n}")
+    label = factory.Sequence(lambda n: f"Field {n}")
+    field_type = FieldType.TEXT

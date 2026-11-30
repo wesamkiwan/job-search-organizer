@@ -25,8 +25,9 @@ class TimeStampedModel(models.Model):
 class CustomDataModel(models.Model):
     """Base class for models whose user-defined fields live in a JSON column.
 
-    In Phase 3 the user defines extra fields (FieldDefinition); their values are stored
-    here as {"field_key": value, ...}. See docs/adr/0002-custom-fields-json.md.
+    The user defines extra fields (customfields.FieldDefinition); their values are stored
+    here as {"field_key": value, ...}. Read and write them through customfields/values.py.
+    See docs/adr/0002-custom-fields-json.md.
     """
 
     # default=dict (the function, NOT {}): every row gets its own new empty dict.

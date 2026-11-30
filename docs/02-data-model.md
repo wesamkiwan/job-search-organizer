@@ -194,16 +194,17 @@ Manual, StepStone and LinkedIn; `adapter`, `config` and `field_mapping` follow i
 ### FieldDefinition (custom fields)
 | Field | Notes |
 |---|---|
-| entity | application / posting / company / contact / interview |
-| key, label, help_text | `key` is immutable once created |
-| field_type | text, long_text, number, money, date, boolean, single_choice, multi_choice, url, email, rating |
+| entity | application / posting / company / contact (interview once interviews exist) |
+| key, label, help_text | `key` is made from the label if left empty; immutable once created |
+| field_type | text, long_text, number, money, date, boolean (yes / no / unknown), single_choice, multi_choice, url, email, rating; immutable once created |
 | choices (JSON) | for choice types |
 | is_required, default_value | |
 | order, show_in_table, is_filterable | |
-| is_active | deactivating hides the field but keeps its data; deleting asks for confirmation |
+| is_active | deactivating hides the field but keeps its data; deleting shows how many records have a value, asks for confirmation and removes those values |
 
 Values live in each entity's `custom_data` JSON column, keyed by `key`, and are
-validated by forms that are built from these definitions. Choice and number custom
+validated by forms that are built from these definitions. Empty values are not stored
+(the key is left out), and a choice that records still use can't be removed. Choice and number custom
 fields automatically become available as **dimensions and measures in the dashboard**.
 See [ADR 0002](adr/0002-custom-fields-json.md).
 
