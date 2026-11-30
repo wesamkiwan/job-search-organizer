@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% comment %}
+Add or edit a custom field. Context:
+  form:         FieldDefinitionForm (no key / type fields when editing; a typed "default" field)
+  definition:   the FieldDefinition being edited, or None when adding
+  entity, entity_label: "company", "Company" (for the texts and the links back)
+{% endcomment %}
+
+{% block title %}{% if definition %}Edit field{% else %}Add field{% endif %} · Settings · Job Search Organizer{% endblock title %}
+
+{% block page_title %}Settings{% endblock page_title %}
+
+{% block content %}
+  {% include "partials/settings_tabs.html" %}
+
+  <a href="{% url 'customfields:overview' %}?entity={{ entity }}"
+     class="inline-flex items-center gap-1 text-sm text-ink-muted hover:text-ink">
+    <c-icon name="chevron-left" />All fields
+  </a>
+
+  <form method="post" class="mt-4 max-w-3xl space-y-6" novalidate>
+    {% csrf_token %}
+    {% for error in form.non_field_errors %}<c-alert tone="danger">{{ error }}</c-alert>{% endfor %}
+
+    <c-card title="{% if definition %}{{ definition.label }}{% else %}New field{% endif %}"
+            description="A field on every {{ entity_label|lower }}.">
+      {% if definition %}
+        {# Fixed after creation, so shown as text instead of inputs. #}
+        <dl class="mb-5 grid gap-4 text-sm sm:grid-cols-2">
+          <div><dt class="text-ink-muted">Type</dt><dd class="mt-1 font-medium">{{ definition.get_field_type_display }}</dd></div>
+          <div><dt class="text-ink-muted">Key</dt><dd class="mt-1 font-mono">{{ definition.key }}</dd></div>
+        </dl>
+      {% endif %}
+      <div class="grid gap-5 sm:grid-cols-2">
+        {% for field in form %}
+          <div {% if field.name in form.wide_fields %}class="sm:col-span-2"{% endif %}>
+            {% include "partials/form_field.html" %}
+          </div>
+        {% endfor %}
+      </div>
+    </c-card>
+
+    <div class="flex justify-end gap-2">
+      <c-button variant="secondary" href="{% url 'customfields:overview' %}?entity={{ entity }}">Cancel</c-button>
+      <c-button type="submit">{% if definition %}Save changes{% else %}Add field{% endif %}</c-button>
+    </div>
+  </form>
+{% endblock content %}

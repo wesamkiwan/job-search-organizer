@@ -14,8 +14,14 @@ minor release while the project is in early development (0.x).
   job postings, companies and contacts (text, long text, number, money, date, yes / no,
   single and multiple choice, link, email, rating), validated values stored in each
   record's custom data, and settings to rename or hide built-in fields. A field's key and
-  type are fixed once it exists; deactivating keeps its data, deleting removes it. For
-  now managed in the admin; pages follow in the next step.
+  type are fixed once it exists; deactivating keeps its data, deleting removes it.
+- Custom fields in use: the add / edit forms of applications, job postings, companies and
+  contacts show your fields (with their default values on new records), and the detail
+  pages show the values. Renamed and hidden built-in fields are applied to the forms and
+  detail pages.
+- Settings → Fields: add, edit, reorder, deactivate and delete custom fields per record
+  type (deleting shows how many records lose a value first), and rename or hide built-in
+  fields.
 
 ## [0.4.0] - 2026-11-28
 

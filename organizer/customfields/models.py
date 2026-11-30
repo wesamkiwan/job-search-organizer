@@ -82,6 +82,10 @@ class FieldDefinition(TimeStampedModel):
         self._check_unchangeable(errors)
         if not self.key and self.entity and self.label:
             self.key = self._key_from_label()
+        elif self.key and self._key_taken():
+            # Also enforced by the unique constraint, but a ModelForm skips constraints on
+            # fields it doesn't edit (entity is set by the view), so check it here too.
+            errors["key"] = "A field with this key already exists here."
         self.choices = self._clean_choices(errors)
         if not errors.get("choices") and self.default_value is not None:
             self._check_default(errors)
@@ -103,6 +107,10 @@ class FieldDefinition(TimeStampedModel):
             errors["key"] = "The key can't be changed after the field was created."
         if self.field_type != old["field_type"]:
             errors["field_type"] = "The type can't be changed after the field was created."
+
+    def _key_taken(self) -> bool:
+        others = FieldDefinition.objects.filter(entity=self.entity, key=self.key)
+        return others.exclude(pk=self.pk).exists()
 
     def _key_from_label(self) -> str:
         """ "Team size (people)" → "team_size_people"; unique within the entity."""
