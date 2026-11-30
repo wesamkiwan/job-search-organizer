@@ -8,6 +8,9 @@ One company. Context: company, applications (via its postings), contacts.
 {% block page_title %}Company{% endblock page_title %}
 
 {% block content %}
+  {% load customfields %}
+  {# cf: the company's built-in fields with your settings (Settings → Fields). #}
+  {% builtin_fields "company" as cf %}
   <a href="{% url 'companies:list' %}" class="inline-flex items-center gap-1 text-sm text-ink-muted hover:text-ink">
     <c-icon name="chevron-left" />All companies
   </a>
@@ -79,33 +82,35 @@ One company. Context: company, applications (via its postings), contacts.
         {% endif %}
       </c-card>
 
-      {% if company.description %}
+      {% if company.description and not cf.description.is_hidden %}
         <c-card title="About"><p class="text-sm whitespace-pre-line text-ink-muted">{{ company.description }}</p></c-card>
       {% endif %}
     </div>
 
     <div class="space-y-6">
+      {% custom_values company "company" as values %}
       <c-card title="Details">
         <dl class="divide-y divide-line">
-          {% include "partials/detail_row.html" with label="Size" value=company.get_size_display %}
-          {% include "partials/detail_row.html" with label="Headquarters" value=company.headquarters %}
-          {% include "partials/detail_row.html" with label="Other locations" value=company.locations %}
+          {% include "partials/detail_row.html" with label="Size"|renamed:cf.size hidden=cf.size.is_hidden value=company.get_size_display %}
+          {% include "partials/detail_row.html" with label="Headquarters"|renamed:cf.headquarters hidden=cf.headquarters.is_hidden value=company.headquarters %}
+          {% include "partials/detail_row.html" with label="Other locations"|renamed:cf.locations hidden=cf.locations.is_hidden value=company.locations %}
           {% if company.rating %}
-            {% include "partials/detail_row.html" with label="Your rating" value=company.rating|stringformat:"d"|add:"/5" %}
+            {% include "partials/detail_row.html" with label="Your rating"|renamed:cf.rating hidden=cf.rating.is_hidden value=company.rating|stringformat:"d"|add:"/5" %}
           {% endif %}
-          {% if company.linkedin_url %}
+          {% if company.linkedin_url and not cf.linkedin_url.is_hidden %}
             <div class="flex justify-between gap-4 py-2 text-sm">
-              <dt class="text-ink-muted">LinkedIn</dt>
+              <dt class="text-ink-muted">{{ "LinkedIn"|renamed:cf.linkedin_url }}</dt>
               <dd><a href="{{ company.linkedin_url }}" target="_blank" rel="noopener noreferrer" class="text-accent hover:underline">Open page</a></dd>
             </div>
           {% endif %}
+          {% include "customfields/partials/value_rows.html" %}
         </dl>
-        {% if not company.size and not company.headquarters and not company.locations and not company.rating and not company.linkedin_url %}
+        {% if not company.size and not company.headquarters and not company.locations and not company.rating and not company.linkedin_url and not values %}
           <p class="text-sm text-ink-muted">No details yet. <a href="{% url 'companies:edit' company.slug %}" class="text-accent hover:underline">Add some</a>.</p>
         {% endif %}
       </c-card>
 
-      {% if company.notes %}
+      {% if company.notes and not cf.notes.is_hidden %}
         <c-card title="Notes"><p class="text-sm whitespace-pre-line text-ink-muted">{{ company.notes }}</p></c-card>
       {% endif %}
     </div>

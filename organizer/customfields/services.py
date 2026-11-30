@@ -41,6 +41,10 @@ class BuiltinField:
     is_hidden: bool
     is_locked: bool  # can't be hidden
 
+    @property
+    def is_renamed(self) -> bool:
+        return self.label != self.default_label
+
 
 def builtin_field_overview(entity: str) -> list[BuiltinField]:
     """All configurable built-in fields of an entity, in model order."""

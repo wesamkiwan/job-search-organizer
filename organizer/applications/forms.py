@@ -8,6 +8,8 @@ from organizer.companies.models import Company
 from organizer.companies.services import find_or_create_company
 from organizer.core.forms import DateInput, DateTimeInput, now_for_input
 from organizer.core.models import UserSettings
+from organizer.customfields.entities import Entity
+from organizer.customfields.forms import CustomFieldsFormMixin
 from organizer.jobs.models import JobPosting, RemoteType
 from organizer.sources.models import Source
 
@@ -70,12 +72,17 @@ class ApplicationFilterForm(forms.Form):
 # --- Create / edit -----------------------------------------------------------------------
 
 
-class PostingForm(forms.ModelForm):
+class PostingForm(CustomFieldsFormMixin, forms.ModelForm):
     """The job part of the "Add application" and "Edit" pages.
 
     company_name is not a model field: you type a name, and save() links the existing
     company with that name or creates it (find_or_create_company).
+    The mixin adds the posting's custom fields and applies the built-in field settings,
+    so a field may be missing here when you hid it (hence the "in self.fields" checks).
     """
+
+    custom_entity = Entity.POSTING
+    builtin_aliases: ClassVar[dict[str, str]] = {"company": "company_name"}
 
     company_name = forms.CharField(
         label="Company",
@@ -124,27 +131,33 @@ class PostingForm(forms.ModelForm):
             sources = sources | Source.objects.filter(pk=posting.source_id)
         self.fields["source"].queryset = sources  # type: ignore[attr-defined]
         if posting.pk:
-            self.fields["company_name"].initial = posting.company_display
+            if "company_name" in self.fields:
+                self.fields["company_name"].initial = posting.company_display
         else:
             self.fields["source"].initial = Source.objects.filter(name="Manual").first()
-            self.fields["salary_currency"].initial = UserSettings.load().default_currency
+            if "salary_currency" in self.fields:
+                self.fields["salary_currency"].initial = UserSettings.load().default_currency
 
     def save(self, commit: bool = True) -> JobPosting:
         posting: JobPosting = super().save(commit=False)
-        posting.company = find_or_create_company(self.cleaned_data["company_name"])
-        posting.company_name_raw = posting.company.name if posting.company else ""
+        if "company_name" in self.cleaned_data:  # not when the company field is hidden
+            posting.company = find_or_create_company(self.cleaned_data["company_name"])
+            posting.company_name_raw = posting.company.name if posting.company else ""
         if commit:
             posting.save()
             self.save_m2m()
         return posting
 
 
-class ApplicationForm(forms.ModelForm):
+class ApplicationForm(CustomFieldsFormMixin, forms.ModelForm):
     """The application part of the "Add application" and "Edit" pages.
 
     The stage can be chosen only when ADDING. Afterwards it changes through the stage
     form on the detail page (services.change_stage), never by editing.
+    The mixin adds custom fields and applies the built-in field settings.
     """
+
+    custom_entity = Entity.APPLICATION
 
     wide_fields = ("tags", "notes")
 
@@ -185,9 +198,9 @@ class ApplicationForm(forms.ModelForm):
             self.fields["stage"].initial = PipelineStage.objects.filter(
                 category=StageCategory.APPLIED, is_default_for_category=True
             ).first()
-            self.fields[
-                "salary_expectation_currency"
-            ].initial = UserSettings.load().default_currency
+            if "salary_expectation_currency" in self.fields:
+                currency = self.fields["salary_expectation_currency"]
+                currency.initial = UserSettings.load().default_currency
 
 
 def company_names() -> list[str]:

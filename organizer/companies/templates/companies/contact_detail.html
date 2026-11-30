@@ -8,6 +8,9 @@ One contact. Context: contact, referrals (applications this person referred you 
 {% block page_title %}Contact{% endblock page_title %}
 
 {% block content %}
+  {% load customfields %}
+  {# kf: the contact's built-in fields with your settings (Settings → Fields). #}
+  {% builtin_fields "contact" as kf %}
   <a href="{% url 'contacts:list' %}" class="inline-flex items-center gap-1 text-sm text-ink-muted hover:text-ink">
     <c-icon name="chevron-left" />All contacts
   </a>
@@ -29,7 +32,7 @@ One contact. Context: contact, referrals (applications this person referred you 
 
   <div class="mt-6 grid gap-6 lg:grid-cols-3">
     <div class="space-y-6 lg:col-span-2">
-      {% if contact.notes %}
+      {% if contact.notes and not kf.notes.is_hidden %}
         <c-card title="Notes"><p class="text-sm whitespace-pre-line text-ink-muted">{{ contact.notes }}</p></c-card>
       {% endif %}
       <c-card title="Referrals" description="Applications this person referred you to.">
@@ -48,19 +51,21 @@ One contact. Context: contact, referrals (applications this person referred you 
       </c-card>
     </div>
 
+    {% custom_values contact "contact" as values %}
     <c-card title="Contact details">
       <dl class="divide-y divide-line">
-        {% include "partials/detail_row.html" with label="Email" value=contact.email %}
-        {% include "partials/detail_row.html" with label="Phone" value=contact.phone %}
-        {% if contact.linkedin_url %}
+        {% include "partials/detail_row.html" with label="Email"|renamed:kf.email hidden=kf.email.is_hidden value=contact.email %}
+        {% include "partials/detail_row.html" with label="Phone"|renamed:kf.phone hidden=kf.phone.is_hidden value=contact.phone %}
+        {% if contact.linkedin_url and not kf.linkedin_url.is_hidden %}
           <div class="flex justify-between gap-4 py-2 text-sm">
-            <dt class="text-ink-muted">LinkedIn</dt>
+            <dt class="text-ink-muted">{{ "LinkedIn"|renamed:kf.linkedin_url }}</dt>
             <dd><a href="{{ contact.linkedin_url }}" target="_blank" rel="noopener noreferrer" class="text-accent hover:underline">Open profile</a></dd>
           </div>
         {% endif %}
-        {% include "partials/detail_row.html" with label="Last contacted" value=contact.last_contacted_at|date:user_settings.date_format %}
+        {% include "partials/detail_row.html" with label="Last contacted"|renamed:kf.last_contacted_at hidden=kf.last_contacted_at.is_hidden value=contact.last_contacted_at|date:user_settings.date_format %}
+        {% include "customfields/partials/value_rows.html" %}
       </dl>
-      {% if not contact.email and not contact.phone and not contact.linkedin_url and not contact.last_contacted_at %}
+      {% if not contact.email and not contact.phone and not contact.linkedin_url and not contact.last_contacted_at and not values %}
         <p class="text-sm text-ink-muted">No details yet.</p>
       {% endif %}
     </c-card>

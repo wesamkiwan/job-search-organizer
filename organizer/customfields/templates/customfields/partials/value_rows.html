@@ -1,0 +1,26 @@
+{% comment %}
+A record's custom field values as rows of a description list (<dl>), styled like
+partials/detail_row.html. Put it inside an existing <dl>:
+  {% load customfields %}
+  {% custom_values company "company" as values %}
+  <dl>... {% include "customfields/partials/value_rows.html" %}</dl>
+Expects `values`: a list of DisplayValue (customfields/values.py).
+{% endcomment %}
+{% for item in values %}
+  <div class="flex justify-between gap-4 py-2 text-sm">
+    <dt class="text-ink-muted">{{ item.label }}</dt>
+    <dd class="min-w-0 text-right {% if item.field_type == 'long_text' %}whitespace-pre-line text-left{% endif %}">
+      {% if item.field_type == "url" %}
+        <a href="{{ item.value }}" target="_blank" rel="noopener noreferrer" class="break-all text-accent hover:underline">{{ item.text }}</a>
+      {% elif item.field_type == "email" %}
+        <a href="mailto:{{ item.value }}" class="break-all text-accent hover:underline">{{ item.text }}</a>
+      {% elif item.field_type == "date" %}
+        {{ item.value|date:user_settings.date_format|default:item.text }}
+      {% elif item.field_type == "money" %}
+        {{ item.text }} {{ user_settings.default_currency }}
+      {% else %}
+        {{ item.text }}
+      {% endif %}
+    </dd>
+  </div>
+{% endfor %}
