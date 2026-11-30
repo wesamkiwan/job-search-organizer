@@ -145,7 +145,9 @@ def test_record_as_sent(admin_client: Client) -> None:
     )
     assertContains(response, "“CV EN v1” recorded as sent.")
     sent = ApplicationDocument.objects.get()
-    assert sent.sent_at.date() == timezone.localtime(yesterday).date()
+    # Compare both in local (Berlin) time: the database returns UTC, and between midnight
+    # and 1 a.m. Berlin time the UTC date is still the day before.
+    assert timezone.localtime(sent.sent_at).date() == timezone.localtime(yesterday).date()
     assertContains(response, "Sent “CV EN v1”")  # the timeline entry
 
 

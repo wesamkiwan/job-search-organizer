@@ -26,4 +26,6 @@ renamed or hidden, but not deleted.
 - No migrations when the user changes fields.
 - Values are validated in the application layer, not by database constraints.
 - Changing a field's type requires a conversion step (handled by a service with a preview).
+  *Amended 2026-11-30:* for now the type is fixed after creation, like the key (simpler,
+  and old values can never become invalid). To "change" a type, create a new field.
 - If needed later, frequently filtered keys can be indexed (PostgreSQL GIN / expression indexes).
