@@ -22,6 +22,9 @@ minor release while the project is in early development (0.x).
   data.
 - "Your numbers" is a dot plot: per field, the averages of all sent applications and of
   the ones with an answer or an interview as dots on the field's own scale.
+- "Time in stage" is a dot/range plot: every stay as a dot, the middle half of the stays
+  as a band and the median as a tick, on one shared days axis (the median replaces the
+  average, which a single long stay can distort).
 
 ## [0.5.0] - 2026-12-01
 

@@ -5,13 +5,15 @@ from typing import Any
 
 import pytest
 from django.test import Client
+from django.urls import reverse
 from django.utils import timezone
 from pytest_django.asserts import assertContains
 
 from organizer.analytics import insights, performance
 from organizer.analytics.filters import FilterContext, Period, Preset, period_for
 from organizer.analytics.models import Goal
-from organizer.analytics.performance import MIN_SAMPLE, Row
+from organizer.analytics.performance import MIN_SAMPLE, Row, StageSpread
+from organizer.analytics.trends import EN_DASH
 from organizer.analytics.widgets import WIDGETS, Links
 from organizer.applications import services
 from organizer.applications.models import Application, Channel, RejectionReason
@@ -155,15 +157,38 @@ def test_time_in_stage_counts_finished_stays_only() -> None:
     second = apply(days_ago(12))
     answer(second, days_ago(10))  # 2 days in Applied; Screening still going on: left out
     data = build("time_in_stage")
-    averages = {b.label: b.text for b in data["bars"]}
-    assert averages == {"Applied": "3.0 d", "Screening": "6.0 d", "Interviewing": "5.0 d"}
-    assert "Rejected" not in averages  # final stages are left out
-    assert data["table"].rows[0] == ("Applied", "3.0 d", "2 moves")
+    spreads = {s.label: s for s in data["spreads"]}
+    assert {label: s.median_days for label, s in spreads.items()} == pytest.approx(
+        {"Applied": 3.0, "Screening": 6.0, "Interviewing": 5.0}, abs=0.05
+    )
+    assert "Rejected" not in spreads  # final stages are left out
+    assert data["table"].rows[0][0] == "Applied"
+    assert data["table"].rows[0][-1] == "2"  # moves
+    assert data["ticks"][-1] == ("6", 100)  # the longest stay (6 days) sets the axis
+
+
+def test_time_in_stage_geometry() -> None:
+    spread = StageSpread("Screening", [1.0, 2.0, 3.0, 6.0], top=10)
+    assert spread.dots == [10, 20, 30, 60]
+    assert spread.median_days == 2.5 and spread.median_at == 25
+    assert spread.quartiles == (1.75, 3.75)  # the middle half of the stays
+    assert spread.band == (17.5, 20)
+    assert spread.range_text == f"1.8{EN_DASH}3.8 d"
+    few = StageSpread("Offer", [1.0, 5.0], top=10)
+    assert few.quartiles is None and few.band is None and few.range_text == ""
+
+
+def test_time_in_stage_on_the_dashboard(admin_client: Client) -> None:
+    first = apply(days_ago(20))
+    answer(first, days_ago(16))
+    response = admin_client.get(reverse("analytics:dashboard"))
+    assertContains(response, "Middle half of the stays")
+    assertContains(response, 'aria-label="Applied: median 4.0 days, 1 moves"')
 
 
 def test_time_in_stage_without_moves() -> None:
     apply(days_ago(3))
-    assert build("time_in_stage")["bars"] == []
+    assert build("time_in_stage")["spreads"] == []
 
 
 def test_applications_by_weekday() -> None:

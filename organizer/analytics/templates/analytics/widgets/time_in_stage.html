@@ -1,0 +1,54 @@
+{% comment %}
+Time in stage as a dot/range plot on ONE shared days axis: every finished stay is a small
+faint dot (where they pile up, the colour gets stronger), the middle half of the stays is
+a light band (from 4 stays on), and the median is a dark tick. The median is written at
+the right of each row; hovering or focusing the tick shows the details. The table view
+has median, middle half, shortest, longest, average and the number of moves.
+item.spreads: [performance.StageSpread];  item.ticks: [(text, x)]
+{% endcomment %}
+{% load l10n %}
+{% if item.spreads %}
+  <ul class="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-muted" aria-label="Legend">
+    <li class="inline-flex items-center gap-1.5"><span class="size-2 rounded-full bg-chart-1 opacity-50" aria-hidden="true"></span>One stay</li>
+    <li class="inline-flex items-center gap-1.5"><span class="h-2 w-4 rounded-[2px] bg-chart-heat-1" aria-hidden="true"></span>Middle half of the stays</li>
+    <li class="inline-flex items-center gap-1.5"><span class="h-3 w-0.5 rounded-full bg-ink" aria-hidden="true"></span>Median</li>
+  </ul>
+  <ul class="space-y-1">
+    {% for spread in item.spreads %}
+      <li class="flex items-center gap-3">
+        <span class="w-28 shrink-0 truncate text-sm" title="{{ spread.label }}">{{ spread.label }}</span>
+        <div class="relative h-7 flex-1">
+          <div class="absolute inset-x-0 top-1/2 border-t border-line" aria-hidden="true"></div>
+          {% if spread.band %}
+            <div class="absolute top-1/2 h-2.5 -translate-y-1/2 rounded-[3px] bg-chart-heat-1" style="left: {{ spread.band.0|unlocalize }}%; width: {{ spread.band.1|unlocalize }}%" aria-hidden="true"></div>
+          {% endif %}
+          {% for x in spread.dots %}
+            <span class="absolute top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-chart-1 opacity-50" style="left: {{ x|unlocalize }}%" aria-hidden="true"></span>
+          {% endfor %}
+          {# the median: a 24px focusable hit area around a 2px tick #}
+          <span tabindex="0" class="group absolute top-1/2 flex h-7 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center focus-visible:outline-2"
+                style="left: {{ spread.median_at|unlocalize }}%"
+                aria-label="{{ spread.label }}: median {{ spread.median_days|floatformat:1 }} days{% if spread.range_text %}, middle half {{ spread.range_text }}{% endif %}, {{ spread.days|length }} moves">
+            <span class="h-4 w-0.5 rounded-full bg-ink ring-2 ring-surface" aria-hidden="true"></span>
+            <span role="tooltip" class="pointer-events-none absolute bottom-full z-10 mb-1 hidden rounded-md bg-ink px-2 py-1 text-xs whitespace-nowrap text-surface shadow-popover group-hover:block group-focus-visible:block">
+              <strong class="font-semibold">{{ spread.median_days|floatformat:1 }} d</strong> median{% if spread.range_text %} · middle half {{ spread.range_text }}{% endif %} · {{ spread.days|length }} move{{ spread.days|length|pluralize }}
+            </span>
+          </span>
+        </div>
+        <span class="w-14 shrink-0 text-right text-sm font-medium tabular-nums">{{ spread.median_days|floatformat:1 }} d</span>
+      </li>
+    {% endfor %}
+  </ul>
+  {# the days axis, under the plot column only #}
+  <div class="mt-1 flex gap-3" aria-hidden="true">
+    <span class="w-28 shrink-0"></span>
+    <div class="relative h-4 flex-1 border-t border-line-strong">
+      {% for text, x in item.ticks %}
+        <span class="absolute top-0.5 -translate-x-1/2 text-[11px] text-ink-subtle tabular-nums" style="left: {{ x|unlocalize }}%">{{ text }}</span>
+      {% endfor %}
+    </div>
+    <span class="w-14 shrink-0 text-right text-[11px] text-ink-subtle">days</span>
+  </div>
+{% else %}
+  <p class="text-sm text-ink-muted">{{ item.empty_text }}</p>
+{% endif %}

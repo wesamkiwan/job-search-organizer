@@ -9,7 +9,7 @@ compare. Registered with @widget, like the core widgets; imported in AppConfig.r
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import date, timedelta
-from statistics import mean, median
+from statistics import mean, median, quantiles
 from typing import Any
 
 from django.db.models import Count, Q, QuerySet
@@ -29,7 +29,7 @@ from organizer.documents.models import ApplicationDocument
 from organizer.jobs.models import EmploymentType, RemoteType, SalaryPeriod, Seniority
 from organizer.sources.models import Source
 
-from . import metrics
+from . import metrics, trends
 from .filters import FilterContext
 from .widgets import MIN_SAMPLE, Bar, Links, Table, bars, percent, weeks_of, widget
 
@@ -263,11 +263,67 @@ def stage_durations(applications: QuerySet[Application]) -> dict[int, list[float
     return durations
 
 
+MIN_STAYS_FOR_RANGE = 4  # the "typical range" (middle half) needs a few stays to mean much
+
+
+def days_text(days: float) -> str:
+    return f"{days:.1f} d"
+
+
+@dataclass(frozen=True)
+class StageSpread:
+    """How long applications stayed in one stage: every stay, the median and the middle
+    half ("typical range"), as positions in % on the widget's shared days axis."""
+
+    label: str
+    days: list[float]
+    top: float  # the axis' right end, in days (the same for every stage)
+
+    def at(self, days: float) -> float:
+        return round(days / self.top * 100, 2)
+
+    @property
+    def median_days(self) -> float:
+        return median(self.days)
+
+    @property
+    def quartiles(self) -> tuple[float, float] | None:
+        """(25th, 75th percentile): half of the stays lie between them."""
+        if len(self.days) < MIN_STAYS_FOR_RANGE:
+            return None
+        first, _, third = quantiles(self.days, n=4, method="inclusive")
+        return first, third
+
+    @property
+    def dots(self) -> list[float]:
+        return [self.at(d) for d in self.days]
+
+    @property
+    def median_at(self) -> float:
+        return self.at(self.median_days)
+
+    @property
+    def band(self) -> tuple[float, float] | None:
+        """The typical range as (left, width) in %."""
+        if self.quartiles is None:
+            return None
+        first, third = self.quartiles
+        return self.at(first), round(self.at(third) - self.at(first), 2)
+
+    @property
+    def range_text(self) -> str:
+        if self.quartiles is None:
+            return ""
+        first, third = self.quartiles
+        return f"{first:.1f}\N{EN DASH}{third:.1f} d"
+
+
 @widget(
     "time_in_stage",
     "Time in stage",
-    "Average days an application stayed in a stage before it moved on.",
-    "bar_list.html",
+    "Days an application stayed in a stage before it moved on: every stay as a dot, the "
+    "median as a tick and the middle half of the stays as a band.",
+    "time_in_stage.html",
 )
 def time_in_stage(ctx: FilterContext, links: Links) -> dict[str, Any]:
     durations = stage_durations(ctx.sent())
@@ -278,17 +334,27 @@ def time_in_stage(ctx: FilterContext, links: Links) -> dict[str, Any]:
         .exclude(category__in=FINAL_CATEGORIES)
         .order_by("order", "pk")
     )
-    items = []
-    for stage in stages:
-        days = durations[stage.pk]
-        average = mean(days)
-        items.append((stage.name, average, f"{average:.1f} d", "", f"{len(days)} moves"))
+    longest = max((max(durations[s.pk]) for s in stages), default=0)
+    top, ticks = trends.nice_top(longest)
+    spreads = [StageSpread(s.name, sorted(durations[s.pk]), top) for s in stages]
     table = Table(
-        ("Stage", "Average days", "Moves"),
-        [(label, text, note) for label, _, text, _, note in items],
+        ("Stage", "Median days", "Middle half", "Shortest", "Longest", "Average", "Moves"),
+        [
+            (
+                s.label,
+                days_text(s.median_days),
+                s.range_text,
+                days_text(s.days[0]),
+                days_text(s.days[-1]),
+                days_text(mean(s.days)),
+                str(len(s.days)),
+            )
+            for s in spreads
+        ],
     )
     return {
-        "bars": bars(items),
+        "spreads": spreads,
+        "ticks": [(f"{tick:g}", round(tick / top * 100, 2)) for tick in ticks],
         "empty_text": "No stage changes yet for the applications of this period.",
         "table": table,
     }
