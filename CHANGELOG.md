@@ -22,6 +22,19 @@ minor release while the project is in early development (0.x).
 - Settings → Fields: add, edit, reorder, deactivate and delete custom fields per record
   type (deleting shows how many records lose a value first), and rename or hide built-in
   fields.
+- Application list columns: choose which columns to show and drag them into order,
+  including your custom fields of applications and job postings ("Show in the list" adds
+  a field by default). Custom fields can be sorted.
+- "More filters" on the application list: filters for custom fields marked "Filterable"
+  (choices, yes / no, text, number and date ranges). Filters of hidden built-in fields
+  disappear.
+- Saved views: save the current filters, columns and sort under a name, open them from a
+  menu, save changes, delete them, and choose a default view that opens with the list.
+- CSV export of the application list: all matching applications with the visible columns.
+
+### Changed
+
+- Delete and remove buttons are red and open a warning dialog with a red confirm button.
 
 ## [0.4.0] - 2026-11-28
 

@@ -6,6 +6,7 @@ app_name = "applications"
 urlpatterns = [
     path("", views.application_list_view, name="list"),
     path("board/", views.application_board, name="board"),
+    path("export/", views.application_export, name="export"),
     # Saved views of the list (all POST).
     path("views/save/", views.view_save, name="view_save"),
     path("views/<int:pk>/update/", views.view_update, name="view_update"),

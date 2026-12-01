@@ -9,9 +9,11 @@ from django.forms import BaseForm
 from django.http import HttpRequest, HttpResponse, JsonResponse, QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.cache import patch_vary_headers
 from django.views.decorators.http import require_POST
 
+from organizer.core.csv import csv_response
 from organizer.core.forms import form_errors_to_messages
 from organizer.customfields.entities import Entity
 from organizer.customfields.models import SavedView
@@ -118,6 +120,19 @@ def _list_query(request: HttpRequest) -> str:
 def _back_to_list(query: str) -> HttpResponse:
     # Re-encoded through QueryDict, and always to the list's own path.
     return redirect(f"{reverse('applications:list')}?{QueryDict(query).urlencode()}")
+
+
+def application_export(request: HttpRequest) -> HttpResponse:
+    """The list as a CSV file: ALL applications matching the current filters (not just
+    one page), in the current order, with the columns you see."""
+    filters = ApplicationFilterForm(request.GET).filters()
+    columns = resolve_columns(request.GET.getlist("cols"), available_columns())
+    rows = (
+        [column.text(application) for column in columns]
+        for application in application_list(filters)
+    )
+    filename = f"applications-{timezone.localdate():%Y-%m-%d}.csv"
+    return csv_response(filename, [column.label for column in columns], rows)
 
 
 # --- Saved views ---------------------------------------------------------------------------

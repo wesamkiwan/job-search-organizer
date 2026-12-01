@@ -213,8 +213,13 @@ See [ADR 0002](adr/0002-custom-fields-json.md).
 or hidden, but not deleted.
 
 ### SavedView
-`entity`, `name`, `columns` (ordered list of built-in and custom field keys), `filters`,
-`sort`, `is_default`. Drives the configurable tables.
+`entity`, `name`, `columns` (ordered list of column keys: built-in ones such as `stage`,
+`cf:<key>` for an application's custom field, `pcf:<key>` for the job posting's),
+`filters` (URL parameter → values, e.g. `{"priority": ["high"], "cf_vibe": ["Startup"]}`),
+`sort` (e.g. `-applied`), `is_default` (at most one per entity). Names are unique per
+entity, ignoring case. The list keeps filters, columns and sort in its URL; a view is a
+named snapshot of that state, so opening it means going to that URL. Used by the
+application list.
 
 ## Analytics configuration
 

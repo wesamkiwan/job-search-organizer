@@ -63,6 +63,12 @@ active view and the hidden fields of the Columns dialog.
         <p class="text-sm text-ink-muted">{{ page.paginator.count }} application{{ page.paginator.count|pluralize }}</p>
       {% endif %}
       <c-button size="sm" variant="secondary" @click="document.getElementById('columns-dialog').showModal()">Columns</c-button>
+      {% if page.object_list %}
+        {# The same filters, sort and columns as on screen, but all rows (not one page). #}
+        <c-button size="sm" variant="secondary" href="{% url 'applications:export' %}?{{ request.GET.urlencode }}">
+          <c-icon name="download" />CSV
+        </c-button>
+      {% endif %}
     </div>
   </div>
 
