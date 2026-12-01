@@ -31,6 +31,10 @@ minor release while the project is in early development (0.x).
 - Saved views: save the current filters, columns and sort under a name, open them from a
   menu, save changes, delete them, and choose a default view that opens with the list.
 - CSV export of the application list: all matching applications with the visible columns.
+- Custom fields on the dashboard: "Performance by your fields" groups the sent
+  applications by the answers of choice and yes / no fields, "Your numbers" compares the
+  averages of number, money and rating fields, and the insights panel compares the
+  answers of your fields too.
 
 ### Changed
 

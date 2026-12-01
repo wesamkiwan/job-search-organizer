@@ -26,7 +26,16 @@ TIMEOUT = 10 * 60  # seconds; also a safety net for changes no signal sees (e.g.
 # Apps whose models the dashboard reads. Saving a session or an admin log entry does not
 # change any number, so those don't bump the version.
 WATCHED_APPS = frozenset(
-    {"applications", "companies", "core", "documents", "jobs", "sources", "analytics"}
+    {
+        "applications",
+        "companies",
+        "core",
+        "customfields",
+        "documents",
+        "jobs",
+        "sources",
+        "analytics",
+    }
 )
 
 

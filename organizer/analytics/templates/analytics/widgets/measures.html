@@ -1,0 +1,33 @@
+{% comment %}
+"Your numbers": per number / money / rating field, its average over the sent applications
+and over the ones that got an answer or an interview. item.measures: [custom.Measure]
+{% endcomment %}
+{% if item.measures %}
+  <div class="overflow-x-auto">
+    <table class="w-full text-left text-sm tabular-nums">
+      <thead>
+        <tr class="text-xs text-ink-muted">
+          <th scope="col" class="py-1.5 pr-3 font-medium">Field</th>
+          <th scope="col" class="py-1.5 pr-3 text-right font-medium">All sent</th>
+          <th scope="col" class="py-1.5 pr-3 text-right font-medium">Got an answer</th>
+          <th scope="col" class="py-1.5 text-right font-medium">Got an interview</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for measure in item.measures %}
+          <tr class="border-t border-line">
+            <td class="py-2 pr-3">
+              {{ measure.title }}
+              <div class="text-xs text-ink-subtle">{{ measure.count }} with a value</div>
+            </td>
+            <td class="py-2 pr-3 text-right">{{ measure.all_sent }}</td>
+            <td class="py-2 pr-3 text-right">{{ measure.responded }}</td>
+            <td class="py-2 text-right">{{ measure.interviewed }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <p class="text-sm text-ink-muted">{{ item.empty_text }}</p>
+{% endif %}

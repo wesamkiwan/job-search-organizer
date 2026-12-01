@@ -11,6 +11,7 @@ from typing import Any
 from organizer.core.models import UserSettings
 
 from . import metrics
+from .custom import NOT_SET, dimension_fields, dimension_rows
 from .filters import FilterContext, Period
 from .goals import goal_progress
 from .performance import MIN_SAMPLE, Row, channels, document_rows, sources
@@ -87,12 +88,25 @@ def _rows(data: dict[str, Any]) -> list[Row]:
     return data["sections"][0]["rows"] if data["sections"] else []
 
 
+def custom_field_insights(ctx: FilterContext) -> list[Insight | None]:
+    """One comparison per choice / yes-no custom field, e.g. Referral "Yes" vs "No".
+    "Not set" is no answer, so it isn't compared."""
+    if not ctx.sent().exists():
+        return []
+    found: list[Insight | None] = []
+    for ref in dimension_fields():
+        rows = [row for row in dimension_rows(ctx, ref) if row.label != NOT_SET]
+        found.append(compare_rows(rows, "response_rate", "response rate", ref.title))
+    return found
+
+
 def build_insights(ctx: FilterContext, links: Links) -> list[Insight]:
     """Every rule once; the ones without a finding (or without enough data) drop out."""
     found = [
         compare_rows(_rows(channels(ctx, links)), "interview_rate", "interview rate", "Channel"),
         compare_rows(_rows(sources(ctx, links)), "response_rate", "response rate", "Source"),
         best_document_version(ctx),
+        *custom_field_insights(ctx),
         silent_applications(ctx, links),
         behind_goal(ctx),
     ]
