@@ -58,25 +58,34 @@ Every button is a small POST form that redirects back here (Post/Redirect/Get).
                   {% if definition.is_active %}<c-badge tone="success">Active</c-badge>{% else %}<c-badge>Inactive</c-badge>{% endif %}
                 </td>
                 <td>
-                  <div class="flex items-center justify-end gap-1">
-                    {% if not forloop.first %}
-                      <form method="post" action="{% url 'customfields:move' definition.pk 'up' %}">
-                        {% csrf_token %}
-                        <c-button type="submit" size="sm" variant="ghost" title="Move up"><c-icon name="arrow-up" /><span class="sr-only">Move {{ definition.label }} up</span></c-button>
-                      </form>
-                    {% endif %}
-                    {% if not forloop.last %}
-                      <form method="post" action="{% url 'customfields:move' definition.pk 'down' %}">
-                        {% csrf_token %}
-                        <c-button type="submit" size="sm" variant="ghost" title="Move down"><c-icon name="arrow-down" /><span class="sr-only">Move {{ definition.label }} down</span></c-button>
-                      </form>
-                    {% endif %}
-                    <c-button size="sm" variant="ghost" href="{% url 'customfields:edit' definition.pk %}">Edit</c-button>
+                  {# Row actions as real (bordered) buttons; Delete is red and only opens #}
+                  {# the confirmation dialog below. The first row's "up" and the last    #}
+                  {# row's "down" are disabled (not left out) so the buttons line up.     #}
+                  <div class="flex items-center justify-end gap-1.5">
+                    {# Not :disabled="forloop.first": cotton would write disabled="False", #}
+                    {# and browsers treat ANY disabled attribute as disabled.               #}
+                    <form method="post" action="{% url 'customfields:move' definition.pk 'up' %}">
+                      {% csrf_token %}
+                      {% if forloop.first %}
+                        <c-button size="sm" variant="secondary" class="px-2" disabled><c-icon name="arrow-up" /><span class="sr-only">Already first</span></c-button>
+                      {% else %}
+                        <c-button type="submit" size="sm" variant="secondary" class="px-2" title="Move up"><c-icon name="arrow-up" /><span class="sr-only">Move {{ definition.label }} up</span></c-button>
+                      {% endif %}
+                    </form>
+                    <form method="post" action="{% url 'customfields:move' definition.pk 'down' %}">
+                      {% csrf_token %}
+                      {% if forloop.last %}
+                        <c-button size="sm" variant="secondary" class="px-2" disabled><c-icon name="arrow-down" /><span class="sr-only">Already last</span></c-button>
+                      {% else %}
+                        <c-button type="submit" size="sm" variant="secondary" class="px-2" title="Move down"><c-icon name="arrow-down" /><span class="sr-only">Move {{ definition.label }} down</span></c-button>
+                      {% endif %}
+                    </form>
+                    <c-button size="sm" variant="secondary" href="{% url 'customfields:edit' definition.pk %}">Edit</c-button>
                     <form method="post" action="{% url 'customfields:toggle' definition.pk %}">
                       {% csrf_token %}
-                      <c-button type="submit" size="sm" variant="ghost">{% if definition.is_active %}Deactivate{% else %}Activate{% endif %}</c-button>
+                      <c-button type="submit" size="sm" variant="secondary">{% if definition.is_active %}Deactivate{% else %}Activate{% endif %}</c-button>
                     </form>
-                    <c-button size="sm" variant="ghost" class="text-danger" @click="document.getElementById('delete-{{ definition.pk }}').showModal()">Delete…</c-button>
+                    <c-button size="sm" variant="danger" @click="document.getElementById('delete-{{ definition.pk }}').showModal()"><c-icon name="trash-2" />Delete…</c-button>
                   </div>
                 </td>
               </tr>
@@ -86,7 +95,7 @@ Every button is a small POST form that redirects back here (Post/Redirect/Get).
       </c-card>
 
       {% for definition in definitions %}
-        <c-modal id="delete-{{ definition.pk }}" title="Delete “{{ definition.label }}”?" action="{% url 'customfields:delete' definition.pk %}">
+        <c-modal tone="danger" id="delete-{{ definition.pk }}" title="Delete “{{ definition.label }}”?" action="{% url 'customfields:delete' definition.pk %}">
           {% csrf_token %}
           {% if definition.usage %}
             <strong class="text-ink">{{ definition.usage }} record{{ definition.usage|pluralize }}</strong>
@@ -98,7 +107,7 @@ Every button is a small POST form that redirects back here (Post/Redirect/Get).
           <p class="mt-2">To hide the field but keep its data, deactivate it instead.</p>
           <c-slot name="footer">
             <c-button type="submit" variant="secondary" formmethod="dialog" formnovalidate>Cancel</c-button>
-            <c-button type="submit" variant="danger">Delete field</c-button>
+            <c-button type="submit" variant="danger-solid">Delete field</c-button>
           </c-slot>
         </c-modal>
       {% endfor %}

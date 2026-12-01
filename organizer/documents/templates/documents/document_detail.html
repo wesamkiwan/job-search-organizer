@@ -76,27 +76,27 @@ Every action is a normal POST form that redirects back here (Post/Redirect/Get).
                     </div>
                   {% endif %}
                 </div>
-                <div class="flex shrink-0 gap-1">
+                <div class="flex shrink-0 gap-1.5">
                   {% if version.can_preview %}
                     {# target="_blank": the preview opens in a new tab, this page stays. #}
-                    <c-button size="sm" variant="ghost" href="{% url 'documents:download' version.pk %}?preview=1" target="_blank" title="Open in a new tab">
+                    <c-button size="sm" variant="secondary" class="px-2" href="{% url 'documents:download' version.pk %}?preview=1" target="_blank" title="Open in a new tab">
                       <c-icon name="eye" /><span class="sr-only">Preview v{{ version.version_number }}</span>
                     </c-button>
                   {% else %}
                     {# Browsers can't show Word files. A disabled button ignores the mouse #}
                     {# (pointer-events-none), so the tooltip (title) sits on the wrapper.   #}
                     <span class="inline-flex" title="Word files can't be shown in the browser. Download the file instead.">
-                      <c-button size="sm" variant="ghost" disabled>
+                      <c-button size="sm" variant="secondary" class="px-2" disabled>
                         <c-icon name="eye" /><span class="sr-only">No preview for Word files</span>
                       </c-button>
                     </span>
                   {% endif %}
-                  <c-button size="sm" variant="ghost" href="{% url 'documents:download' version.pk %}" title="Download">
+                  <c-button size="sm" variant="secondary" class="px-2" href="{% url 'documents:download' version.pk %}" title="Download">
                     <c-icon name="download" /><span class="sr-only">Download v{{ version.version_number }}</span>
                   </c-button>
                   {% if not version.sent_count %}
-                    <c-button size="sm" variant="ghost" title="Delete" @click="document.getElementById('delete-version-{{ version.pk }}').showModal()">
-                      <c-icon name="x" /><span class="sr-only">Delete v{{ version.version_number }}</span>
+                    <c-button size="sm" variant="danger" class="px-2" title="Delete" @click="document.getElementById('delete-version-{{ version.pk }}').showModal()">
+                      <c-icon name="trash-2" /><span class="sr-only">Delete v{{ version.version_number }}</span>
                     </c-button>
                   {% endif %}
                 </div>
@@ -159,24 +159,24 @@ Every action is a normal POST form that redirects back here (Post/Redirect/Get).
       Archive it instead (Edit → Archived): it disappears from the list but keeps its history.
     </c-modal>
   {% else %}
-    <c-modal id="delete-dialog" title="Delete this document?" action="{% url 'documents:delete' document.pk %}">
+    <c-modal tone="danger" id="delete-dialog" title="Delete this document?" action="{% url 'documents:delete' document.pk %}">
       {% csrf_token %}
       All its versions and their files will be deleted. This cannot be undone.
       <c-slot name="footer">
         <c-button type="submit" variant="secondary" formmethod="dialog" formnovalidate>Cancel</c-button>
-        <c-button type="submit" variant="danger">Delete</c-button>
+        <c-button type="submit" variant="danger-solid">Delete</c-button>
       </c-slot>
     </c-modal>
   {% endif %}
 
   {% for version in versions %}
     {% if not version.sent_count %}
-      <c-modal id="delete-version-{{ version.pk }}" title="Delete version {{ version.version_number }}?" action="{% url 'documents:delete_version' version.pk %}">
+      <c-modal tone="danger" id="delete-version-{{ version.pk }}" title="Delete version {{ version.version_number }}?" action="{% url 'documents:delete_version' version.pk %}">
         {% csrf_token %}
         “{{ version.original_filename }}” will be deleted. The other versions keep their numbers.
         <c-slot name="footer">
           <c-button type="submit" variant="secondary" formmethod="dialog" formnovalidate>Cancel</c-button>
-          <c-button type="submit" variant="danger">Delete</c-button>
+          <c-button type="submit" variant="danger-solid">Delete</c-button>
         </c-slot>
       </c-modal>
     {% endif %}

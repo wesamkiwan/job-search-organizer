@@ -35,6 +35,9 @@ class CustomFieldsFormMixin:
     # Form fields that stand for a built-in model field under another name, e.g. the
     # posting form edits "company" through a "company_name" text box.
     builtin_aliases: ClassVar[dict[str, str]] = {}
+    # The custom fields are inserted BEFORE this form field, so they sit among the short
+    # fields instead of after the long text boxes (description, notes). None = at the end.
+    custom_fields_before: ClassVar[str | None] = None
 
     # Set in __init__ (declared here for mypy).
     fields: dict[str, forms.Field]
@@ -64,16 +67,33 @@ class CustomFieldsFormMixin:
         is_new = not self.instance.pk
         initial = {} if is_new else form_initial(self.instance, self.custom_definitions)
         wide = list(getattr(self, "wide_fields", ()))
+        custom: dict[str, forms.Field] = {}
         for definition in self.custom_definitions:
             name = PREFIX + definition.key
             field = form_field(definition, with_default=is_new)
             if definition.key in initial:
                 field.initial = initial[definition.key]
-            self.fields[name] = field
+            custom[name] = field
             if definition.field_type in WIDE_TYPES:
                 wide.append(name)
+        self.fields = self._insert_before(custom, self.custom_fields_before)
         # An instance attribute, so the class's wide_fields stays the same for every form.
         self.wide_fields = tuple(wide)
+
+    def _insert_before(
+        self, custom: dict[str, forms.Field], anchor: str | None
+    ) -> dict[str, forms.Field]:
+        """The form's fields with `custom` inserted before `anchor` (a new dict: Python
+        dicts keep insertion order, and the template shows the fields in that order).
+        If the anchor isn't in the form (e.g. you hid it), the custom fields go last."""
+        if anchor not in self.fields:
+            return {**self.fields, **custom}
+        result: dict[str, forms.Field] = {}
+        for name, field in self.fields.items():
+            if name == anchor:
+                result.update(custom)
+            result[name] = field
+        return result
 
     def save(self, commit: bool = True) -> Any:
         instance = super().save(commit=False)  # type: ignore[misc]

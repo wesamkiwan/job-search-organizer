@@ -3,8 +3,12 @@ Button, or a link that looks like a button (when href is given).
 Usage:
   <c-button>Save</c-button>
   <c-button variant="secondary" size="sm" href="/somewhere/">Cancel</c-button>
-  <c-button type="submit" variant="danger">Delete</c-button>
-variant: primary | secondary | ghost | danger    size: sm | md
+  <c-button type="submit" variant="danger">Delete…</c-button>
+variant: primary | secondary | ghost | danger | danger-solid    size: sm | md
+  danger:       red outline, for a button that OPENS a delete/remove confirmation
+  danger-solid: filled red, for the final "Delete" inside that confirmation dialog
+  (text-canvas: the page background colour, light on red in light mode and dark on the
+  lighter red of dark mode, so the text stays readable in both themes.)
 Other attributes (hx-post, @click, disabled, ...) are passed through via {{ attrs }}.
 {% endcomment %}
 <c-vars variant="primary" size="md" type="button" href="" class="" />
@@ -14,7 +18,8 @@ Other attributes (hx-post, @click, disabled, ...) are passed through via {{ attr
     {% if size == "sm" %}h-8 px-3 text-sm{% else %}h-9 px-4 text-sm{% endif %}
     {% if variant == "secondary" %}border border-line-strong bg-surface text-ink hover:bg-surface-muted
     {% elif variant == "ghost" %}text-ink-muted hover:bg-surface-muted hover:text-ink
-    {% elif variant == "danger" %}border border-line-strong bg-surface text-danger hover:bg-danger-soft
+    {% elif variant == "danger" %}border border-danger/50 bg-surface text-danger hover:bg-danger-soft
+    {% elif variant == "danger-solid" %}bg-danger text-canvas hover:opacity-90
     {% else %}bg-accent text-on-accent hover:bg-accent-hover{% endif %}
     {{ class }}"
   {{ attrs }}>{{ slot }}</{% if href %}a{% else %}button{% endif %}>

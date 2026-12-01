@@ -83,6 +83,7 @@ class PostingForm(CustomFieldsFormMixin, forms.ModelForm):
 
     custom_entity = Entity.POSTING
     builtin_aliases: ClassVar[dict[str, str]] = {"company": "company_name"}
+    custom_fields_before = "description_text"
 
     company_name = forms.CharField(
         label="Company",
@@ -158,6 +159,7 @@ class ApplicationForm(CustomFieldsFormMixin, forms.ModelForm):
     """
 
     custom_entity = Entity.APPLICATION
+    custom_fields_before = "tags"
 
     wide_fields = ("tags", "notes")
 

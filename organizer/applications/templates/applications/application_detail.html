@@ -134,11 +134,11 @@ Every action is a normal POST form that redirects back here (Post/Redirect/Get).
                       {{ version.document.document_type.name }} · v{{ version.version_number }} · sent {{ sent.sent_at|date:user_settings.date_format }}
                     </p>
                   </div>
-                  <div class="flex shrink-0">
-                    <c-button size="sm" variant="ghost" href="{% url 'documents:download' version.pk %}" title="Download">
+                  <div class="flex shrink-0 gap-1.5">
+                    <c-button size="sm" variant="secondary" class="px-2" href="{% url 'documents:download' version.pk %}" title="Download">
                       <c-icon name="download" /><span class="sr-only">Download {{ version }}</span>
                     </c-button>
-                    <c-button size="sm" variant="ghost" title="Remove (recorded by mistake)" @click="document.getElementById('remove-sent-{{ sent.pk }}').showModal()">
+                    <c-button size="sm" variant="danger" class="px-2" title="Remove (recorded by mistake)" @click="document.getElementById('remove-sent-{{ sent.pk }}').showModal()">
                       <c-icon name="x" /><span class="sr-only">Remove {{ version }}</span>
                     </c-button>
                   </div>
@@ -228,24 +228,24 @@ Every action is a normal POST form that redirects back here (Post/Redirect/Get).
   </c-modal>
 
   {% for sent in sent_documents %}
-    <c-modal id="remove-sent-{{ sent.pk }}" title="Remove this document?" action="{% url 'documents:remove_sent' sent.pk %}">
+    <c-modal tone="danger" id="remove-sent-{{ sent.pk }}" title="Remove this document?" action="{% url 'documents:remove_sent' sent.pk %}">
       {% csrf_token %}
       “{{ sent.document_version }}” will no longer be recorded as sent with this application,
       and its timeline entry goes too. The document itself stays.
       <c-slot name="footer">
         <c-button type="submit" variant="secondary" formmethod="dialog" formnovalidate>Cancel</c-button>
-        <c-button type="submit" variant="danger">Remove</c-button>
+        <c-button type="submit" variant="danger-solid">Remove</c-button>
       </c-slot>
     </c-modal>
   {% endfor %}
 
-  <c-modal id="delete-dialog" title="Delete this application?" action="{% url 'applications:delete' application.pk %}">
+  <c-modal tone="danger" id="delete-dialog" title="Delete this application?" action="{% url 'applications:delete' application.pk %}">
     {% csrf_token %}
     The application, its timeline and its tasks will be deleted. The job posting is kept
     (marked as saved). This cannot be undone.
     <c-slot name="footer">
       <c-button type="submit" variant="secondary" formmethod="dialog" formnovalidate>Cancel</c-button>
-      <c-button type="submit" variant="danger">Delete</c-button>
+      <c-button type="submit" variant="danger-solid">Delete</c-button>
     </c-slot>
   </c-modal>
 {% endblock content %}

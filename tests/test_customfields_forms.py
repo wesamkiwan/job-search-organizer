@@ -66,6 +66,22 @@ def test_new_record_gets_defaults_existing_record_its_values() -> None:
     assert CompanyForm(instance=CompanyFactory.create()).fields["cf_referral"].initial is None
 
 
+def test_custom_fields_sit_before_the_long_text_fields() -> None:
+    field("vibe")
+    company_fields = list(CompanyForm().fields)
+    assert company_fields.index("cf_vibe") == company_fields.index("description") - 1
+    assert company_fields[-2:] == ["description", "notes"]
+
+    field("met_at", entity=Entity.CONTACT)
+    assert list(ContactForm().fields)[-2:] == ["cf_met_at", "notes"]
+
+
+def test_custom_fields_go_last_when_the_anchor_is_hidden() -> None:
+    field("vibe")
+    setting(Entity.COMPANY, "description", is_hidden=True)
+    assert list(CompanyForm().fields)[-1] == "cf_vibe"
+
+
 def test_long_fields_span_the_whole_form() -> None:
     field("story", field_type=FieldType.LONG_TEXT)
     field("langs", field_type=FieldType.MULTI_CHOICE, choices=["de", "en"])

@@ -56,6 +56,29 @@ def test_overview_lists_fields_with_usage(admin_client: Client) -> None:
     assertContains(response, "and these values")
 
 
+def test_row_actions_are_buttons_and_delete_warns(admin_client: Client) -> None:
+    first = FieldDefinitionFactory.create(order=1)
+    FieldDefinitionFactory.create(order=2)
+
+    html = admin_client.get(OVERVIEW).content.decode()
+
+    # The first "up" and the last "down" are disabled; nothing gets disabled="False"
+    # (which a browser would treat as disabled too).
+    assert html.count("Already first") == 1
+    assert html.count("Already last") == 1
+    assert 'disabled="False"' not in html
+    # Delete is a red button that opens a warning dialog with a red "Delete field" button.
+    assert "border-danger/50" in html
+    assert f"document.getElementById('delete-{first.pk}').showModal()" in html
+    assert "bg-danger-soft text-danger" in html  # the warning icon of tone="danger"
+    assert "bg-danger text-canvas" in html  # the solid confirm button
+
+
+def test_sidebar_settings_is_highlighted_on_fields_page(admin_client: Client) -> None:
+    html = admin_client.get(OVERVIEW).content.decode()
+    assert '<a href="/settings/" aria-current="page"' in html
+
+
 def test_settings_pages_have_tabs(admin_client: Client) -> None:
     for url in (reverse("core:settings"), OVERVIEW):
         response = admin_client.get(url)

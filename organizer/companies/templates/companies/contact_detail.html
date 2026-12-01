@@ -71,12 +71,12 @@ One contact. Context: contact, referrals (applications this person referred you 
     </c-card>
   </div>
 
-  <c-modal id="delete-dialog" title="Delete this contact?" action="{% url 'contacts:delete' contact.pk %}">
+  <c-modal tone="danger" id="delete-dialog" title="Delete this contact?" action="{% url 'contacts:delete' contact.pk %}">
     {% csrf_token %}
     Applications this person referred you to are kept. This cannot be undone.
     <c-slot name="footer">
       <c-button type="submit" variant="secondary" formmethod="dialog" formnovalidate>Cancel</c-button>
-      <c-button type="submit" variant="danger">Delete</c-button>
+      <c-button type="submit" variant="danger-solid">Delete</c-button>
     </c-slot>
   </c-modal>
 {% endblock content %}

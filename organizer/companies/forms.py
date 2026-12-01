@@ -13,6 +13,7 @@ from .models import Company, Contact, ContactKind
 
 class CompanyForm(CustomFieldsFormMixin, forms.ModelForm):
     custom_entity = Entity.COMPANY
+    custom_fields_before = "description"
     wide_fields = ("name", "description", "notes")
 
     class Meta:
@@ -40,6 +41,7 @@ class CompanyForm(CustomFieldsFormMixin, forms.ModelForm):
 
 class ContactForm(CustomFieldsFormMixin, forms.ModelForm):
     custom_entity = Entity.CONTACT
+    custom_fields_before = "notes"
     wide_fields = ("notes",)
 
     class Meta:
