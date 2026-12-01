@@ -1,6 +1,5 @@
 """The dashboard, its drill-down list, the goal and layout actions, and the CSV export."""
 
-import csv
 import json
 
 from django.contrib import messages
@@ -11,6 +10,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
+from organizer.core.csv import csv_response
 from organizer.core.forms import form_errors_to_messages
 
 from . import cache, layout
@@ -137,33 +137,16 @@ def layout_reset(request: HttpRequest) -> HttpResponse:
 # --- CSV export ------------------------------------------------------------------------------
 
 
-def safe_cell(value: str) -> str:
-    """Protect against "CSV injection": a cell starting with =, +, -, @ is run as a
-    formula by Excel or LibreOffice when the file is opened. A leading apostrophe makes
-    it plain text. (A job title from a website could start with "=HYPERLINK(...)".)"""
-    return f"'{value}" if value[:1] in ("=", "+", "-", "@", "\t", "\r") else value
-
-
 def export_csv(request: HttpRequest, key: str) -> HttpResponse:
-    """A widget's table as a CSV file, for the current filters."""
+    """A widget's table as a CSV file, for the current filters (core/csv.py)."""
     widget = WIDGETS.get(key)
     if widget is None:
         raise Http404("Unknown widget.")
     form = DashboardFilterForm(request.GET)
     ctx = form.context()
     table = cache.build(widget, ctx, Links(form.query()))["table"]
-    response = HttpResponse(content_type="text/csv; charset=utf-8")
     filename = f"dashboard-{key}-{ctx.period.end:%Y-%m-%d}.csv"
-    response["Content-Disposition"] = f'attachment; filename="{filename}"'
-    # The "byte order mark" tells Excel that the file is UTF-8 (umlauts, the en dash).
-    response.write("\ufeff")
-    # Semicolons: what Excel expects in German (and many European) settings; with commas
-    # a German Excel puts every line into a single column.
-    writer = csv.writer(response, delimiter=";")
-    writer.writerow(table.headers)
-    for row in table.rows:
-        writer.writerow([safe_cell(cell) for cell in row])
-    return response
+    return csv_response(filename, table.headers, table.rows)
 
 
 def _encode(query: dict[str, str]) -> str:

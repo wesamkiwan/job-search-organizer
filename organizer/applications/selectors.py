@@ -7,14 +7,16 @@ the same way everywhere, and the queries are tuned in one place (no N+1).
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import timedelta
+from typing import Any
 
-from django.db.models import F, Func, OrderBy, Prefetch, Q, QuerySet
-from django.db.models.functions import Coalesce, Lower
+from django.db.models import OrderBy, Prefetch, Q, QuerySet
 from django.utils import timezone
 
 from organizer.companies.models import Company
 from organizer.jobs.models import JobPosting, RemoteType, Tag
 
+from .columns import available_columns, sort_expression
+from .custom_filters import CustomFilter
 from .models import Application, PipelineStage, Priority
 
 
@@ -34,16 +36,8 @@ class Status:
     )
 
 
-# Sort keys the user can choose (the column headers) → the database expression.
-# A whitelist: a sort value from the URL is never passed to order_by() directly.
-SORT_FIELDS: dict[str, F | Func] = {
-    "title": Lower("posting__title"),
-    "company": Coalesce(Lower("posting__company__name"), Lower("posting__company_name_raw")),
-    "stage": F("stage__order"),
-    "applied": F("applied_on"),
-    "salary": F("salary_expectation"),
-    "updated": F("updated_at"),
-}
+# The sort keys are the column keys (columns.py): a whitelist, so a sort value from the
+# URL is never passed to order_by() directly. "-" in front means descending.
 DEFAULT_SORT = "-updated"
 
 
@@ -58,6 +52,9 @@ class ApplicationFilters:
     city: str = ""
     remote_type: str = ""
     sort: str = DEFAULT_SORT
+    # "More filters": the custom field filters and their cleaned form values by name.
+    custom_filters: tuple[CustomFilter, ...] = ()
+    custom_values: dict[str, Any] = field(default_factory=dict)
 
 
 def application_list(filters: ApplicationFilters | None = None) -> QuerySet[Application]:
@@ -92,6 +89,8 @@ def application_list(filters: ApplicationFilters | None = None) -> QuerySet[Appl
         applications = applications.filter(posting__city__iexact=filters.city)
     if filters.remote_type in RemoteType.values:
         applications = applications.filter(posting__remote_type=filters.remote_type)
+    for custom_filter in filters.custom_filters:
+        applications = custom_filter.apply(applications, filters.custom_values)
     applications = _filter_status(applications, filters.status)
 
     return applications.order_by(*_ordering(filters.sort))
@@ -167,8 +166,8 @@ def _filter_status(applications: QuerySet[Application], status: str) -> QuerySet
 def _ordering(sort: str) -> tuple[OrderBy, str]:
     """Sort key → ORDER BY. A leading "-" means descending. Empty values always come last."""
     descending = sort.startswith("-")
-    expression = SORT_FIELDS.get(sort.removeprefix("-"))
-    if expression is None:  # unknown value from the URL: fall back to the default
+    expression = sort_expression(sort.removeprefix("-"), available_columns().values())
+    if expression is None:  # unknown or unsortable value from the URL: use the default
         return _ordering(DEFAULT_SORT)
     order = expression.desc(nulls_last=True) if descending else expression.asc(nulls_last=True)
     # "-pk" as a tie-breaker: rows with equal values keep a stable order between pages.

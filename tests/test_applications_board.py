@@ -76,9 +76,10 @@ def test_board_page(admin_client: Client) -> None:
     assertContains(response, "High")  # the priority badge
 
 
-# The list page doesn't load the board's scripts (only pages that need them do).
+# The list page doesn't load the board's script (only pages that need it do). It does load
+# SortableJS since Phase 4, for dragging the rows of its "Columns" dialog.
 def test_list_page_does_not_load_board_scripts(admin_client: Client) -> None:
-    assertNotContains(admin_client.get(reverse("applications:list")), "sortable.min.js")
+    assertNotContains(admin_client.get(reverse("applications:list")), "js/board.js")
 
 
 # Two queries for the board itself, however many cards there are.

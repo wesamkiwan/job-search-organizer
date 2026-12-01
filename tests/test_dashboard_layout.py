@@ -17,8 +17,8 @@ from pytest_django.asserts import assertContains, assertNotContains, assertRedir
 from organizer.analytics import cache, layout
 from organizer.analytics.filters import FilterContext, Period
 from organizer.analytics.models import DashboardLayout, Goal
-from organizer.analytics.views import safe_cell
 from organizer.analytics.widgets import DEFAULT_LAYOUT, WIDGETS, Links
+from organizer.core.csv import safe_cell
 from tests.factories import ApplicationFactory, JobPostingFactory
 
 pytestmark = pytest.mark.django_db

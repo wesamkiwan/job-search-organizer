@@ -1,71 +1,156 @@
 {% comment %}
-The results part of the application list: table, page links, empty states.
-Rendered inside application_list.html, and ALONE for HTMX requests (then it replaces the
-contents of #application-results). Same context as application_list.html.
+The results part of the application list: the toolbar (saved views, count, columns), the
+table, page links, empty states. Rendered inside application_list.html, and ALONE for
+HTMX requests (then it replaces the contents of #application-results). Same context as
+application_list.html.
+
+Everything that depends on the current URL lives here, so HTMX re-renders it after every
+filter change: the hidden fields below, the "Save view" query, the "changed" state of the
+active view and the hidden fields of the Columns dialog.
 {% endcomment %}
 
 {# The current sort travels with the filter form: form="filters" attaches this input to it #}
 {# although it sits outside the <form> tag, so a new search keeps the chosen order.      #}
 <input type="hidden" name="sort" value="{{ filters.sort }}" form="filters">
+{# The same for the chosen columns (only if you chose some: otherwise the defaults apply). #}
+{% if cols_in_url %}
+  {% for column in columns %}<input type="hidden" name="cols" value="{{ column.key }}" form="filters">{% endfor %}
+{% endif %}
+{# ... and the active saved view, so the page can tell whether you changed its setup. #}
+{% if active_view %}<input type="hidden" name="view" value="{{ active_view.pk }}" form="filters">{% endif %}
+
+{% if has_any_application %}
+  {# --- Toolbar ---------------------------------------------------------------------- #}
+  <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex flex-wrap items-center gap-2">
+      {% if saved_views %}
+        {# Choosing a view opens its address (the option values are URLs). #}
+        <label for="view-menu" class="sr-only">Saved view</label>
+        <div class="relative">
+          <select id="view-menu" @change="window.location.href = $event.target.value"
+                  class="block h-8 appearance-none rounded-md border border-line-input bg-surface pr-8 pl-3 text-sm text-ink focus-visible:border-accent focus-visible:outline-1 focus-visible:outline-offset-0">
+            <option value="{{ standard_url }}" {% if not active_view %}selected{% endif %}>Standard list</option>
+            {% for view, url in saved_views %}
+              <option value="{{ url }}" {% if view == active_view %}selected{% endif %}>{{ view.name }}{% if view.is_default %} (default){% endif %}</option>
+            {% endfor %}
+          </select>
+          <c-icon name="chevron-down" class="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-ink-subtle" />
+        </div>
+      {% endif %}
+
+      {% if active_view %}
+        {% if view_modified %}
+          <span class="text-xs text-ink-subtle">Changed</span>
+          <form method="post" action="{% url 'applications:view_update' active_view.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="query" value="{{ save_view_form.query.value }}">
+            <c-button type="submit" size="sm">Save changes</c-button>
+          </form>
+        {% endif %}
+        <form method="post" action="{% url 'applications:view_default' active_view.pk %}">
+          {% csrf_token %}
+          <c-button type="submit" size="sm" variant="secondary">{% if active_view.is_default %}Remove as default{% else %}Make default{% endif %}</c-button>
+        </form>
+        <c-button size="sm" variant="danger" @click="document.getElementById('delete-view-dialog').showModal()"><c-icon name="trash-2" />Delete view…</c-button>
+      {% endif %}
+      <c-button size="sm" variant="secondary" @click="document.getElementById('save-view-dialog').showModal()">
+        {% if active_view %}Save as new view…{% else %}Save view…{% endif %}
+      </c-button>
+    </div>
+
+    <div class="flex items-center gap-3">
+      {% if page.object_list %}
+        <p class="text-sm text-ink-muted">{{ page.paginator.count }} application{{ page.paginator.count|pluralize }}</p>
+      {% endif %}
+      <c-button size="sm" variant="secondary" @click="document.getElementById('columns-dialog').showModal()">Columns</c-button>
+      {% if page.object_list %}
+        {# The same filters, sort and columns as on screen, but all rows (not one page). #}
+        <c-button size="sm" variant="secondary" href="{% url 'applications:export' %}?{{ request.GET.urlencode }}">
+          <c-icon name="download" />CSV
+        </c-button>
+      {% endif %}
+    </div>
+  </div>
+
+  {# --- Save view ------------------------------------------------------------------ #}
+  <c-modal id="save-view-dialog" title="Save view" action="{% url 'applications:view_save' %}">
+    {% csrf_token %}
+    <p>Saves the current filters, columns and sort under a name, so you can open them again from the menu.</p>
+    <div class="mt-4 space-y-4 text-ink">
+      {% include "partials/form_field.html" with field=save_view_form.name %}
+      {% include "partials/form_field.html" with field=save_view_form.make_default %}
+      {{ save_view_form.query }}
+    </div>
+    <c-slot name="footer">
+      <c-button type="submit" variant="secondary" formmethod="dialog" formnovalidate>Cancel</c-button>
+      <c-button type="submit">Save view</c-button>
+    </c-slot>
+  </c-modal>
+
+  {% if active_view %}
+    <c-modal tone="danger" id="delete-view-dialog" title="Delete the view “{{ active_view.name }}”?" action="{% url 'applications:view_delete' active_view.pk %}">
+      {% csrf_token %}
+      Only the saved setup is deleted; your applications stay as they are.
+      <c-slot name="footer">
+        <c-button type="submit" variant="secondary" formmethod="dialog" formnovalidate>Cancel</c-button>
+        <c-button type="submit" variant="danger-solid">Delete view</c-button>
+      </c-slot>
+    </c-modal>
+  {% endif %}
+
+  {# --- Choose columns ------------------------------------------------------------- #}
+  {# A GET form to this page: the checked columns become ?cols=...&cols=..., in the     #}
+  {# order of the list (drag the grips to reorder, static/js/columns.js). The current   #}
+  {# filters, sort and view travel along as hidden fields.                              #}
+  {% url "applications:list" as list_url %}
+  <c-modal id="columns-dialog" title="Columns" action="{{ list_url }}" method="get">
+    {% for name, values in request.GET.lists %}
+      {% if name != "cols" and name != "page" %}
+        {% for value in values %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+      {% endif %}
+    {% endfor %}
+    <p>Tick the columns to show and drag them into order.</p>
+    <ul data-column-list class="mt-3 max-h-80 divide-y divide-line overflow-y-auto rounded-md border border-line">
+      {% for column, shown in column_picker %}
+        <li data-column class="flex items-center gap-2.5 bg-surface px-3 py-2 text-ink">
+          <span data-drag-handle class="cursor-grab text-ink-subtle" title="Drag to reorder"><c-icon name="grip-vertical" /></span>
+          <input id="col-{{ forloop.counter }}" type="checkbox" class="size-4 accent-accent"
+                 {% if column.locked %}checked disabled{% else %}name="cols" value="{{ column.key }}" {% if shown %}checked{% endif %}{% endif %}>
+          <label for="col-{{ forloop.counter }}" class="flex-1">{{ column.label }}</label>
+          {% if column.locked %}<c-badge>Always shown</c-badge>{% elif column.is_custom %}<c-badge tone="accent">Your field</c-badge>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+    <c-slot name="footer">
+      {% querystring cols=None page=None as reset_url %}
+      <c-button variant="ghost" href="{{ reset_url }}" class="mr-auto">Default columns</c-button>
+      <c-button type="submit" variant="secondary" formmethod="dialog" formnovalidate>Cancel</c-button>
+      <c-button type="submit">Show columns</c-button>
+    </c-slot>
+  </c-modal>
+{% endif %}
 
 {% if page.object_list %}
-  <p class="mb-2 text-sm text-ink-muted">
-    {{ page.paginator.count }} application{{ page.paginator.count|pluralize }}
-  </p>
-
   <c-card flush>
     <c-table>
       <thead>
         <tr>
-          {% include "applications/partials/sort_header.html" with label="Position" key="title" %}
-          {% include "applications/partials/sort_header.html" with label="Company" key="company" %}
-          {% include "applications/partials/sort_header.html" with label="Stage" key="stage" %}
-          {% include "applications/partials/sort_header.html" with label="Applied" key="applied" first="desc" %}
-          {% include "applications/partials/sort_header.html" with label="Salary" key="salary" first="desc" %}
-          <th scope="col">Location</th>
-          {% include "applications/partials/sort_header.html" with label="Updated" key="updated" first="desc" %}
+          {% for column in columns %}
+            {% if column.sortable %}
+              {% include "applications/partials/sort_header.html" with label=column.label key=column.key first=column.first_desc|yesno:"desc," %}
+            {% else %}
+              <th scope="col">{{ column.label }}</th>
+            {% endif %}
+          {% endfor %}
         </tr>
       </thead>
       <tbody>
-        {% for application in page.object_list %}
+        {% for application, cells in rows %}
           {% with posting=application.posting %}
             <tr>
-              <td class="max-w-xs">
-                <a href="{{ application.get_absolute_url }}" class="font-medium text-ink hover:text-accent hover:underline">
-                  {{ posting.title }}
-                </a>
-                {# .all uses the tags prefetched by the selector: no extra query per row. #}
-                {% if application.priority == "high" or application.tags.all %}
-                  <div class="mt-1 flex flex-wrap gap-1">
-                    {% if application.priority == "high" %}<c-badge tone="warning">High priority</c-badge>{% endif %}
-                    {% for tag in application.tags.all %}<c-badge tone="{{ tag.color }}">{{ tag.name }}</c-badge>{% endfor %}
-                  </div>
-                {% endif %}
-              </td>
-              <td>{{ posting.company_display|default:"—" }}</td>
-              <td class="whitespace-nowrap"><c-badge tone="{{ application.stage.color }}" dot>{{ application.stage.name }}</c-badge></td>
-              <td class="whitespace-nowrap">
-                {% if application.applied_on %}
-                  {{ application.applied_on|date:user_settings.date_format }}
-                {% else %}
-                  <span class="text-ink-subtle">Not yet</span>
-                {% endif %}
-              </td>
-              {# Your salary expectation; below it, the range from the job ad (if the ad named one). #}
-              <td class="whitespace-nowrap">
-                {% if application.salary_expectation %}
-                  {{ application.salary_expectation_display }}
-                {% else %}
-                  <span class="text-ink-subtle">—</span>
-                {% endif %}
-                {% if posting.salary_display %}
-                  <div class="mt-0.5 text-xs text-ink-subtle">Ad: {{ posting.salary_display }}</div>
-                {% endif %}
-              </td>
-              <td class="text-ink-muted">
-                {{ posting.city|default:posting.location_text|default:"—" }}{% if posting.remote_type %} · {{ posting.get_remote_type_display }}{% endif %}
-              </td>
-              <td class="whitespace-nowrap text-ink-muted">{{ application.updated_at|date:user_settings.date_format }}</td>
+              {% for column, value in cells %}
+                {% include "applications/partials/application_cell.html" %}
+              {% endfor %}
             </tr>
           {% endwith %}
         {% endfor %}
@@ -98,7 +183,8 @@ contents of #application-results). Same context as application_list.html.
 {% elif has_any_application %}
   <c-empty-state icon="search" title="No applications match"
                  description="Try a different search, or show all stages and statuses.">
-    <c-button variant="secondary" href="{% url 'applications:list' %}">Clear filters</c-button>
+    {# The standard list, not the bare address (that would open your default view). #}
+    <c-button variant="secondary" href="{{ standard_url }}">Clear filters</c-button>
   </c-empty-state>
 
 {% else %}

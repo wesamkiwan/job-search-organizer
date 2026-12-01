@@ -10,9 +10,11 @@ from organizer.core.forms import DateInput, DateTimeInput, now_for_input
 from organizer.core.models import UserSettings
 from organizer.customfields.entities import Entity
 from organizer.customfields.forms import CustomFieldsFormMixin
+from organizer.customfields.services import hidden_builtin_fields
 from organizer.jobs.models import JobPosting, RemoteType
 from organizer.sources.models import Source
 
+from .custom_filters import custom_filters
 from .models import (
     FINAL_CATEGORIES,
     Application,
@@ -47,12 +49,35 @@ class ApplicationFilterForm(forms.Form):
     )
     sort = forms.CharField(required=False)
 
+    # Filters that belong to a built-in field: hidden with the field (Settings → Fields).
+    BUILTIN_FILTERS: ClassVar[dict[str, tuple[str, str]]] = {
+        "priority": (Entity.APPLICATION, "priority"),
+        "city": (Entity.POSTING, "city"),
+        "remote_type": (Entity.POSTING, "remote_type"),
+    }
+
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         # The cities come from the database, so they are read each time the form is made
         # (a class-level choices list would be frozen at server start).
         cities = [(city, city) for city in application_cities()]
         self.fields["city"].choices = [("", "Any location"), *cities]  # type: ignore[attr-defined]
+        for name, (entity, field_name) in self.BUILTIN_FILTERS.items():
+            if field_name in hidden_builtin_fields(entity):
+                del self.fields[name]
+        # "More filters": one or two form fields per filterable custom field.
+        self.custom_filters = custom_filters()
+        for custom_filter in self.custom_filters:
+            self.fields.update(custom_filter.form_fields())
+
+    def custom_fields(self) -> list[forms.BoundField]:
+        """The bound form fields of the custom filters, for the "More filters" panel."""
+        names = [name for f in self.custom_filters for name in f.form_fields()]
+        return [self[name] for name in names]
+
+    def active_custom_filters(self) -> int:
+        """How many custom filters have a value (shown on the "More filters" button)."""
+        return sum(1 for field in self.custom_fields() if field.value() not in (None, ""))
 
     def filters(self) -> ApplicationFilters:
         """The valid values as ApplicationFilters; invalid or missing ones use defaults."""
@@ -66,7 +91,18 @@ class ApplicationFilterForm(forms.Form):
             city=data.get("city") or "",
             remote_type=data.get("remote_type") or "",
             sort=data.get("sort") or DEFAULT_SORT,
+            custom_filters=tuple(self.custom_filters),
+            custom_values=data,
         )
+
+
+class SaveViewForm(forms.Form):
+    """The "Save view" dialog. query is the list's current query string (a hidden field);
+    saved_views.snapshot() keeps only the known filters, columns and sort from it."""
+
+    name = forms.CharField(max_length=100)
+    make_default = forms.BooleanField(label="Open this view when I go to the list", required=False)
+    query = forms.CharField(required=False, widget=forms.HiddenInput)
 
 
 # --- Create / edit -----------------------------------------------------------------------

@@ -10,6 +10,7 @@ from typing import Any
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import models
+from django.db.models.functions import Lower
 from django.utils.text import slugify
 
 from organizer.core.models import CustomDataModel, TimeStampedModel
@@ -212,6 +213,48 @@ class FieldDefinition(TimeStampedModel):
             if value == choice or (isinstance(value, list) and choice in value):
                 count += 1
         return count
+
+
+class SavedView(TimeStampedModel):
+    """A named list setup: filters, columns and sort, e.g. "Open, high priority".
+
+    A view is a snapshot of the list's URL state (filters, columns and sort all live in
+    the URL), so opening it just means going to that URL. Stored as separate parts
+    rather than one query string, so code can read and check them.
+      filters: {"stage": ["3"], "cf_vibe": ["Startup"]} (URL parameter → its values)
+      columns: ["title", "stage", "cf:referral"], empty = the default columns
+      sort:    "-applied", empty = the default order
+    Used for the application list for now (entity "application").
+    """
+
+    entity = models.CharField(max_length=20, choices=Entity.choices, default=Entity.APPLICATION)
+    name = models.CharField(max_length=100)
+    filters = models.JSONField(default=dict, blank=True)
+    columns = models.JSONField(default=list, blank=True)
+    sort = models.CharField(max_length=60, blank=True)
+    is_default = models.BooleanField(
+        "default", default=False, help_text="Opened when you go to the list."
+    )
+
+    class Meta:
+        ordering = ("entity", Lower("name"))
+        constraints = (
+            models.UniqueConstraint(
+                Lower("name"),
+                "entity",
+                name="unique_view_name_per_entity",
+                violation_error_message="A view with this name already exists.",
+            ),
+            # At most one default view per entity (a partial unique constraint).
+            models.UniqueConstraint(
+                fields=("entity",),
+                condition=models.Q(is_default=True),
+                name="one_default_view_per_entity",
+            ),
+        )
+
+    def __str__(self) -> str:
+        return self.name
 
 
 class BuiltinFieldSetting(TimeStampedModel):
