@@ -13,8 +13,9 @@ exact documents sent, and improve the search with a dynamic analytics dashboard.
 > pipeline stages, a kanban board, companies and contacts.
 > [Phase 2](docs/06-roadmap.md) (documents) is complete as well: a document library with
 > versions, and a record of exactly which version was sent with which application.
-> Phase 3, the analytics dashboard, is complete too (v0.4.0).
-> Next up is Phase 4: custom fields and saved table views.
+> Phase 3, the analytics dashboard, is complete too (v0.4.0), and so is Phase 4 (v0.5.0):
+> custom fields, configurable list columns, saved views and CSV export.
+> Next up: richer dashboard visuals, then Phase 5 (capturing job postings).
 
 ## Features
 
@@ -35,12 +36,18 @@ exact documents sent, and improve the search with a dynamic analytics dashboard.
   document version, rejections, time in stage, activity calendar, salaries and
   rule-based insights; filters, drill-down to the applications behind every number,
   table view and CSV export, and a layout you can rearrange
+- Custom fields for applications, job postings, companies and contacts (11 types, from
+  text and numbers to choices and ratings), plus renaming or hiding built-in fields
+- Application list columns you choose and reorder, "More filters" for your fields, saved
+  views with a default view, and CSV export of the list
+- Your custom fields on the dashboard: performance by your fields, your numbers compared,
+  and insights about them
 - Business rules in a tested service layer (timeline, closing, outcomes stay consistent)
 - Login required on every page, settings (currency, date format, "ghosted" threshold),
   light and dark mode, responsive layout, demo data command
 
 **Planned** (see the [roadmap](docs/06-roadmap.md))
-- Custom fields and saved table views
+- Richer dashboard charts (sparklines, trends over time, a step-by-step funnel)
 - Import from URLs, a bookmarklet, job APIs and alert emails
 
 ## Tech stack
