@@ -7,13 +7,16 @@ strategy can be improved continuously.
 
 - **Global filter bar:** date range (presets: last 7/30/90 days, this month, all
   time, custom), comparison with the previous period, and filters by source, channel,
-  tag, remote type, employment type, and any choice-type custom field.
+  tag, remote type, employment type (later: choice-type custom fields).
 - **Customizable layout:** add, remove, reorder and resize widgets (drag and drop);
   the layout is saved in `DashboardLayout`. Multiple dashboards are possible later.
 - **Drill-down:** clicking a chart segment or KPI opens the filtered application list
   behind it.
-- **Custom fields become available automatically:** choice fields can be used as
-  "group by" dimensions, number/money fields as measures.
+- **Custom fields become available automatically:** choice, yes / no and multiple-choice
+  fields are "group by" dimensions ("Performance by your fields", and the insights panel
+  compares their answers); number, money and rating fields are measures ("Your numbers":
+  averages for all sent applications vs. the ones with an answer or an interview).
+  Fields of applications and of job postings both count.
 - **Live updates:** widgets refresh via HTMX when filters change; no page reload.
 
 ## KPIs (tiles with trend vs. previous period)
@@ -51,6 +54,8 @@ strategy can be improved continuously.
 | Applications by weekday | bar | Does the day of applying matter? |
 | Salary overview | histogram / range plot | Offered ranges vs. my expectation |
 | By remote type / employment type / seniority / location | bar | Which job profiles respond best? |
+| Performance by your fields | table + meters per custom choice field | Do referrals (or any answer of your own fields) get more responses? |
+| Your numbers | table of averages | Do jobs that answer differ in team size, budget, your fit rating ...? |
 | Interview performance | scatter (self-rating vs. outcome) | Do I judge my interviews correctly? |
 | Source health | table | Postings found, new, duplicates, errors per source run |
 
