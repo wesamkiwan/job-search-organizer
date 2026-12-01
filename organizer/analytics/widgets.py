@@ -17,12 +17,13 @@ from datetime import date, timedelta
 from typing import Any
 from urllib.parse import urlencode
 
-from django.db.models import Count, Q
+from django.db.models import Count, Min, Q
 from django.urls import reverse
+from django.utils import timezone
 
 from organizer.applications.models import PipelineStage
 
-from . import metrics
+from . import metrics, trends
 from .filters import FilterContext, Period
 from .goals import goal_progress
 from .metrics import GROUPS, Unit, compare
@@ -132,6 +133,7 @@ class Tile:
     direction: str  # "up", "down" or ""
     description: str
     url: str
+    sparkline: trends.Sparkline | None = None  # the last 12 periods (None for snapshots)
 
 
 def format_value(result: metrics.MetricResult) -> str:
@@ -175,6 +177,7 @@ def tile(key: str, ctx: FilterContext, links: Links) -> Tile:
         direction="" if not change else ("up" if change > 0 else "down"),
         description=metric.description,
         url=links.group(metric.group) if metric.group else "",
+        sparkline=trends.sparkline(metric, ctx, format_value),
     )
 
 
@@ -188,10 +191,15 @@ def tile(key: str, ctx: FilterContext, links: Links) -> Tile:
 def kpis(ctx: FilterContext, links: Links) -> dict[str, Any]:
     tiles = [tile(key, ctx, links) for key in KPI_KEYS]
     table = Table(
-        ("Metric", "Value", "Detail", "Change"),
-        [(t.label, t.value, t.detail, t.change) for t in tiles],
+        ("Metric", "Value", "Detail", "Change", "Trend (oldest to newest)"),
+        [(t.label, t.value, t.detail, t.change, _trend_text(t.sparkline)) for t in tiles],
     )
     return {"tiles": tiles, "compared": ctx.previous() is not None, "table": table}
+
+
+def _trend_text(sparkline: trends.Sparkline | None) -> str:
+    """The sparkline as text for the table view and CSV: '40% · 52% · 58%'."""
+    return "" if sparkline is None else " · ".join(p.text for p in sparkline.points)
 
 
 # --- goal ----------------------------------------------------------------------------------
@@ -289,6 +297,63 @@ def weekly(ctx: FilterContext, links: Links) -> dict[str, Any]:
         "label_every": max(1, -(-len(columns) // 9)),  # at most ~9 date labels (ceil)
         "table": table,
     }
+
+
+# --- responses & interviews per week -----------------------------------------------------
+
+
+@widget(
+    "responses",
+    "Responses & interviews per week",
+    "Employer answers and interview invitations by the week they came in, whenever you "
+    "applied (dated by the timeline).",
+    "line_chart.html",
+    size="full",
+)
+def responses(ctx: FilterContext, links: Links) -> dict[str, Any]:
+    """Unlike the rates (grouped by the day you APPLIED), this counts by the day the
+    answer CAME: the first response and the first interview stage of each application.
+    Both Min(...) values come from one query; the counting per week happens in Python."""
+    firsts = (
+        ctx.applications()
+        .filter(applied_on__isnull=False)
+        .annotate(
+            response=Min("events__occurred_at", filter=metrics.response_events()),
+            interview=Min("events__occurred_at", filter=metrics.interview_events()),
+        )
+        .values_list("response", "interview")
+    )
+    response_days: list[date] = []
+    interview_days: list[date] = []
+    for response, interview in firsts:
+        # occurred_at is a moment in UTC; localdate() turns it into the day in Berlin.
+        if response and ctx.period.contains(day := timezone.localdate(response)):
+            response_days.append(day)
+        if interview and ctx.period.contains(day := timezone.localdate(interview)):
+            interview_days.append(day)
+    headers = ("Week starting", "Responses", "Interviews")
+    if not response_days and not interview_days:
+        return {"series": [], "table": Table(headers, [])}
+    weeks = [
+        w.start
+        for w in weeks_of(ctx.period, min(response_days + interview_days))
+        if w.start is not None
+    ]
+    per_week = Counter(trends.monday(d) for d in response_days)
+    interviews_per_week = Counter(trends.monday(d) for d in interview_days)
+    labels = [f"{w.day} {w:%b}" for w in weeks]
+    chart = trends.line_chart(
+        labels,
+        [
+            ("Responses", [per_week[w] for w in weeks]),
+            ("Interviews", [interviews_per_week[w] for w in weeks]),
+        ],
+    )
+    rows = [
+        (label, str(per_week[w]), str(interviews_per_week[w]))
+        for label, w in zip(labels, weeks, strict=True)
+    ]
+    return {**chart, "table": Table(headers, rows)}
 
 
 # --- pipeline by stage ---------------------------------------------------------------------
@@ -399,6 +464,7 @@ DEFAULT_LAYOUT = (
     "goal",
     "funnel",
     "weekly",
+    "responses",
     "pipeline",
     "outcomes",
     # batch C: what works? (registered in performance.py and insights.py)

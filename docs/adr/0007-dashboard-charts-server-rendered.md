@@ -42,3 +42,12 @@ validated for colour-blind separation and contrast against the light and dark su
   just those widgets (the widget registry allows it).
 - "Export chart as PNG" from the dashboard spec is not built; the CSV export and the
   browser's own screenshot/print cover the need for now.
+
+## Amendment (2026-12-01): lines as inline SVG
+Sparklines and line charts are hand-written inline SVG, as foreseen above, still without
+a library. Python (`organizer/analytics/trends.py`) turns the values into points in a
+0..100 box; the template draws a `<path>` in an SVG with `viewBox="0 0 100 100"`,
+`preserveAspectRatio="none"` (it stretches to the card) and
+`vector-effect="non-scaling-stroke"` (the line stays 2px). Dots are HTML spans at the
+same percentages, because a stretched SVG circle would become an ellipse. Hover zones are
+equal-width boxes, one per point, so the same pattern as the column chart applies.

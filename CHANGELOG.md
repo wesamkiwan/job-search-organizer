@@ -8,6 +8,13 @@ minor release while the project is in early development (0.x).
 
 ## [Unreleased]
 
+### Added
+
+- Sparklines in the KPI tiles: each number over the last 12 periods of the same length
+  (the current period highlighted), with the values on hover and in the table view.
+- "Responses & interviews per week": a line chart of the employer answers and interview
+  invitations by the week they came in.
+
 ## [0.5.0] - 2026-12-01
 
 Phase 4: custom fields and saved views.
