@@ -195,7 +195,7 @@ Manual, StepStone and LinkedIn; `adapter`, `config` and `field_mapping` follow i
 | Field | Notes |
 |---|---|
 | entity | application / posting / company / contact (interview once interviews exist) |
-| key, label, help_text | `key` is made from the label if left empty; immutable once created |
+| key, label, help_text | `key` is made from the label if left empty; immutable once created. `label` is unique per entity, ignoring case (checked in validation) |
 | field_type | text, long_text, number, money, date, boolean (yes / no / unknown), single_choice, multi_choice, url, email, rating; immutable once created |
 | choices (JSON) | for choice types |
 | is_required, default_value | |

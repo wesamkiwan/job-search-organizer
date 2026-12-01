@@ -99,7 +99,13 @@ def test_create_shows_errors(admin_client: Client) -> None:
     response = create(admin_client, field_type=FieldType.MULTI_CHOICE, choices="")
     assertContains(response, "A choice field needs at least one choice.")
 
-    assert FieldDefinition.objects.count() == 1
+    FieldDefinitionFactory.create(entity=Entity.COMPANY, label="Company vibe")
+    response = create(admin_client, label="company vibe")
+    assert response.context["form"].errors["label"] == [
+        "A field with this name already exists here."
+    ]
+
+    assert FieldDefinition.objects.count() == 2
 
 
 # --- edit ------------------------------------------------------------------------------

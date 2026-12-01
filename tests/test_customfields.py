@@ -258,8 +258,20 @@ def test_key_is_made_from_label(label: str, key: str) -> None:
 
 def test_key_from_label_is_unique_per_entity() -> None:
     assert make(label="Referral").key == "referral"
-    assert make(label="Referral").key == "referral_2"
+    assert make(label="Referral?").key == "referral_2"  # another label, but the same key
     assert make(label="Referral", entity=Entity.COMPANY).key == "referral"
+
+
+def test_label_must_be_unique_per_entity_ignoring_case() -> None:
+    make(label="Company vibe")
+    with pytest.raises(ValidationError) as error:
+        make(label="  company   VIBE ")
+    assert error.value.message_dict["label"] == ["A field with this name already exists here."]
+    # Fine on another entity, and a field keeps its own label when it's edited.
+    make(label="Company vibe", entity=Entity.COMPANY)
+    own = FieldDefinition.objects.get(entity=Entity.APPLICATION)
+    own.help_text = "changed"
+    own.full_clean()
 
 
 def test_key_must_be_lowercase_identifier() -> None:
