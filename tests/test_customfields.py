@@ -444,6 +444,7 @@ def test_admin_pages_load(admin_client: Client) -> None:
         reverse("admin:customfields_fielddefinition_add"),
         reverse("admin:customfields_fielddefinition_change", args=[definition.pk]),
         reverse("admin:customfields_builtinfieldsetting_changelist"),
+        reverse("admin:customfields_savedview_changelist"),
         reverse("admin:customfields_builtinfieldsetting_change", args=[setting.pk]),
     ]
     for url in urls:

@@ -6,6 +6,11 @@ app_name = "applications"
 urlpatterns = [
     path("", views.application_list_view, name="list"),
     path("board/", views.application_board, name="board"),
+    # Saved views of the list (all POST).
+    path("views/save/", views.view_save, name="view_save"),
+    path("views/<int:pk>/update/", views.view_update, name="view_update"),
+    path("views/<int:pk>/default/", views.view_default, name="view_default"),
+    path("views/<int:pk>/delete/", views.view_delete, name="view_delete"),
     path("new/", views.application_create, name="create"),
     # <int:pk> captures a number from the URL and passes it to the view as pk=...
     path("<int:pk>/", views.application_detail, name="detail"),

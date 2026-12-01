@@ -96,6 +96,15 @@ class ApplicationFilterForm(forms.Form):
         )
 
 
+class SaveViewForm(forms.Form):
+    """The "Save view" dialog. query is the list's current query string (a hidden field);
+    saved_views.snapshot() keeps only the known filters, columns and sort from it."""
+
+    name = forms.CharField(max_length=100)
+    make_default = forms.BooleanField(label="Open this view when I go to the list", required=False)
+    query = forms.CharField(required=False, widget=forms.HiddenInput)
+
+
 # --- Create / edit -----------------------------------------------------------------------
 
 

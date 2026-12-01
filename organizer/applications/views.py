@@ -6,16 +6,19 @@ from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import QuerySet
 from django.forms import BaseForm
-from django.http import HttpRequest, HttpResponse, JsonResponse
+from django.http import HttpRequest, HttpResponse, JsonResponse, QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils.cache import patch_vary_headers
 from django.views.decorators.http import require_POST
 
 from organizer.core.forms import form_errors_to_messages
+from organizer.customfields.entities import Entity
+from organizer.customfields.models import SavedView
 from organizer.documents.forms import SendDocumentForm
 from organizer.documents.selectors import sent_documents_for
 
-from . import services
+from . import saved_views, services
 from .columns import Column, available_columns, resolve_columns
 from .forms import (
     ApplicationFilterForm,
@@ -23,6 +26,7 @@ from .forms import (
     CloseForm,
     EventForm,
     PostingForm,
+    SaveViewForm,
     StageChangeForm,
     company_names,
 )
@@ -44,6 +48,11 @@ def application_list_view(request: HttpRequest) -> HttpResponse:
     Normal request → the whole page. HTMX request (typing in the search box, changing a
     filter, clicking a column header) → only the results part, which HTMX swaps in.
     """
+    # Going to the plain list address opens your default view, if you have one.
+    if not request.GET and (default := saved_views.default_view()):
+        return redirect(saved_views.view_url(default))
+    active_view = _active_view(request)
+
     form = ApplicationFilterForm(request.GET)
     filters = form.filters()
     # Paginator splits the results into pages; get_page() copes with ?page=abc or 999.
@@ -66,6 +75,16 @@ def application_list_view(request: HttpRequest) -> HttpResponse:
         "column_picker": _column_picker(columns, available),
         "cols_in_url": "cols" in request.GET,
         "has_any_application": Application.objects.exists(),
+        # Saved views: the menu, the one in use, and whether you changed its setup.
+        "saved_views": [
+            (view, saved_views.view_url(view))
+            for view in SavedView.objects.filter(entity=Entity.APPLICATION)
+        ],
+        "active_view": active_view,
+        "view_modified": active_view is not None
+        and saved_views.is_modified(active_view, request.GET),
+        "save_view_form": SaveViewForm(initial={"query": _list_query(request)}),
+        "standard_url": saved_views.standard_url(),
     }
     template = (
         "applications/partials/application_results.html"
@@ -78,6 +97,80 @@ def application_list_view(request: HttpRequest) -> HttpResponse:
     # a bare fragment).
     patch_vary_headers(response, ("HX-Request",))
     return response
+
+
+def _active_view(request: HttpRequest) -> SavedView | None:
+    """The saved view named by ?view=<id>, if it exists."""
+    view_id = request.GET.get("view", "")
+    if not view_id.isdigit():
+        return None
+    return SavedView.objects.filter(pk=view_id, entity=Entity.APPLICATION).first()
+
+
+def _list_query(request: HttpRequest) -> str:
+    """The current query string without page and view (the setup a view would store)."""
+    query = request.GET.copy()
+    for name in ("page", "view"):
+        query.pop(name, None)
+    return query.urlencode()
+
+
+def _back_to_list(query: str) -> HttpResponse:
+    # Re-encoded through QueryDict, and always to the list's own path.
+    return redirect(f"{reverse('applications:list')}?{QueryDict(query).urlencode()}")
+
+
+# --- Saved views ---------------------------------------------------------------------------
+
+
+@require_POST
+def view_save(request: HttpRequest) -> HttpResponse:
+    form = SaveViewForm(request.POST)
+    query = request.POST.get("query", "")
+    if not form.is_valid():
+        form_errors_to_messages(request, form)
+        return _back_to_list(query)
+    try:
+        view = saved_views.save_view(
+            form.cleaned_data["name"],
+            QueryDict(form.cleaned_data["query"]),
+            make_default=form.cleaned_data["make_default"],
+        )
+    except saved_views.ViewNameTaken:
+        messages.error(request, "A view with this name already exists. Choose another name.")
+        return _back_to_list(query)
+    messages.success(request, f"View “{view.name}” saved.")
+    return redirect(saved_views.view_url(view))
+
+
+@require_POST
+def view_update(request: HttpRequest, pk: int) -> HttpResponse:
+    view = get_object_or_404(SavedView, pk=pk, entity=Entity.APPLICATION)
+    saved_views.update_view(view, QueryDict(request.POST.get("query", "")))
+    messages.success(request, f"View “{view.name}” updated.")
+    return redirect(saved_views.view_url(view))
+
+
+@require_POST
+def view_default(request: HttpRequest, pk: int) -> HttpResponse:
+    """Make the view the default, or (if it already is) stop it being the default."""
+    view = get_object_or_404(SavedView, pk=pk, entity=Entity.APPLICATION)
+    if view.is_default:
+        saved_views.clear_default(view)
+        messages.success(request, f"“{view.name}” is no longer opened by default.")
+    else:
+        saved_views.set_default(view)
+        messages.success(request, f"“{view.name}” now opens when you go to the list.")
+    return redirect(saved_views.view_url(view))
+
+
+@require_POST
+def view_delete(request: HttpRequest, pk: int) -> HttpResponse:
+    view = get_object_or_404(SavedView, pk=pk, entity=Entity.APPLICATION)
+    name = view.name
+    view.delete()
+    messages.success(request, f"View “{name}” deleted.")
+    return redirect(saved_views.standard_url())
 
 
 def _column_picker(shown: list[Column], available: dict[str, Column]) -> list[tuple[Column, bool]]:

@@ -5,7 +5,7 @@ from django.db.models import QuerySet
 from django.http import HttpRequest
 
 from . import services
-from .models import BuiltinFieldSetting, FieldDefinition
+from .models import BuiltinFieldSetting, FieldDefinition, SavedView
 
 
 @admin.register(FieldDefinition)
@@ -31,6 +31,16 @@ class FieldDefinitionAdmin(admin.ModelAdmin):
     def delete_queryset(self, request: HttpRequest, queryset: QuerySet[Any]) -> None:
         purged = sum(services.delete_field_definition(obj) for obj in queryset)
         self.message_user(request, f"Removed values from {purged} record(s).", messages.INFO)
+
+
+@admin.register(SavedView)
+class SavedViewAdmin(admin.ModelAdmin):
+    """For looking at or repairing a view; the list page is the normal way to manage them
+    (unknown filters or columns in a view are simply ignored there)."""
+
+    list_display = ("name", "entity", "is_default", "updated_at")
+    list_filter = ("entity", "is_default")
+    readonly_fields = ("created_at", "updated_at")
 
 
 @admin.register(BuiltinFieldSetting)
