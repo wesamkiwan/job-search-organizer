@@ -97,6 +97,12 @@ class BuiltinField:
         return self.label != self.default_label
 
 
+def hidden_builtin_fields(entity: str) -> set[str]:
+    """The names of the entity's built-in fields you hid (one small query)."""
+    hidden = BuiltinFieldSetting.objects.filter(entity=entity, is_hidden=True)
+    return set(hidden.values_list("field_name", flat=True))
+
+
 def builtin_field_overview(entity: str) -> list[BuiltinField]:
     """All configurable built-in fields of an entity, in model order."""
     settings = {

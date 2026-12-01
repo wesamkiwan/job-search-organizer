@@ -153,16 +153,19 @@ class FieldDefinitionForm(forms.ModelForm):
             "choices",
             "is_required",
             "show_in_table",
+            "is_filterable",
         )
         labels: ClassVar[dict[str, str]] = {
             "is_required": "Required",
             "show_in_table": "Show in the list",
+            "is_filterable": "Filterable",
         }
         help_texts: ClassVar[dict[str, str]] = {
             "key": "Optional. Made from the label if empty; can't be changed later.",
             "help_text": "A hint shown below the field.",
             "show_in_table": "A column of the application list by default "
             "(applications and job postings).",
+            "is_filterable": "A filter under “More filters” on the application list.",
         }
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:

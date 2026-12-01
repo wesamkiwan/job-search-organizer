@@ -7,6 +7,7 @@ the same way everywhere, and the queries are tuned in one place (no N+1).
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import timedelta
+from typing import Any
 
 from django.db.models import OrderBy, Prefetch, Q, QuerySet
 from django.utils import timezone
@@ -15,6 +16,7 @@ from organizer.companies.models import Company
 from organizer.jobs.models import JobPosting, RemoteType, Tag
 
 from .columns import available_columns, sort_expression
+from .custom_filters import CustomFilter
 from .models import Application, PipelineStage, Priority
 
 
@@ -50,6 +52,9 @@ class ApplicationFilters:
     city: str = ""
     remote_type: str = ""
     sort: str = DEFAULT_SORT
+    # "More filters": the custom field filters and their cleaned form values by name.
+    custom_filters: tuple[CustomFilter, ...] = ()
+    custom_values: dict[str, Any] = field(default_factory=dict)
 
 
 def application_list(filters: ApplicationFilters | None = None) -> QuerySet[Application]:
@@ -84,6 +89,8 @@ def application_list(filters: ApplicationFilters | None = None) -> QuerySet[Appl
         applications = applications.filter(posting__city__iexact=filters.city)
     if filters.remote_type in RemoteType.values:
         applications = applications.filter(posting__remote_type=filters.remote_type)
+    for custom_filter in filters.custom_filters:
+        applications = custom_filter.apply(applications, filters.custom_values)
     applications = _filter_status(applications, filters.status)
 
     return applications.order_by(*_ordering(filters.sort))

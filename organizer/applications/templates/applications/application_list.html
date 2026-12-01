@@ -46,6 +46,7 @@ How the live filtering works (HTMX):
         hx-sync="this:replace"
         hx-push-url="true"
         hx-indicator="#application-results"
+        x-data="{ more: {{ form.active_custom_filters|yesno:'true,false' }} }"
         class="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
     <div class="relative sm:w-72">
       <label for="id_q" class="sr-only">Search</label>
@@ -62,18 +63,42 @@ How the live filtering works (HTMX):
       <c-select label="Status" name="status" :options="form.status.field.choices"
                 value="{{ filters.status }}" hide_label />
     </div>
-    <div class="sm:w-40">
-      <c-select label="Priority" name="priority" :options="form.priority.field.choices"
-                value="{{ filters.priority }}" hide_label />
-    </div>
-    <div class="sm:w-44">
-      <c-select label="Location" name="city" :options="form.city.field.choices"
-                value="{{ filters.city }}" hide_label />
-    </div>
-    <div class="sm:w-40">
-      <c-select label="Work mode" name="remote_type" :options="form.remote_type.field.choices"
-                value="{{ filters.remote_type }}" hide_label />
-    </div>
+    {# These three disappear when you hide their field under Settings → Fields. #}
+    {% if "priority" in form.fields %}
+      <div class="sm:w-40">
+        <c-select label="Priority" name="priority" :options="form.priority.field.choices"
+                  value="{{ filters.priority }}" hide_label />
+      </div>
+    {% endif %}
+    {% if "city" in form.fields %}
+      <div class="sm:w-44">
+        <c-select label="Location" name="city" :options="form.city.field.choices"
+                  value="{{ filters.city }}" hide_label />
+      </div>
+    {% endif %}
+    {% if "remote_type" in form.fields %}
+      <div class="sm:w-40">
+        <c-select label="Work mode" name="remote_type" :options="form.remote_type.field.choices"
+                  value="{{ filters.remote_type }}" hide_label />
+      </div>
+    {% endif %}
+    {% if form.custom_filters %}
+      {% with active=form.active_custom_filters %}
+        <c-button variant="secondary" @click="more = !more" x-bind:aria-expanded="more" aria-controls="more-filters">
+          More filters{% if active %} <c-badge tone="accent">{{ active }}</c-badge>{% endif %}
+          {# The arrow turns while the panel is open (c-icon doesn't pass x-bind on, so a span does). #}
+          <span class="inline-flex transition-transform" x-bind:class="more && 'rotate-180'"><c-icon name="chevron-down" /></span>
+        </c-button>
+      {% endwith %}
+      {# Filters for your custom fields marked "filterable". x-show hides the panel   #}
+      {# without removing it, so its values still go with every request.            #}
+      <div id="more-filters" x-show="more" x-cloak
+           class="grid w-full basis-full gap-4 rounded-lg border border-line bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
+        {% for field in form.custom_fields %}
+          <div>{% include "partials/form_field.html" %}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
     {# Only needed without JavaScript; with HTMX the list updates by itself. #}
     <noscript><c-button type="submit" variant="secondary">Apply filters</c-button></noscript>
   </form>
