@@ -1,8 +1,9 @@
 {% comment %}
-One label/value row in a description list (<dl>). Shows nothing if value is empty.
+One label/value row in a description list (<dl>). Shows nothing if value is empty, or if
+hidden is true (a built-in field you hid under Settings → Fields).
   {% include "partials/detail_row.html" with label="Applied" value=application.applied_on|date:"d.m.Y" %}
 {% endcomment %}
-{% if value %}
+{% if value and not hidden %}
   <div class="flex justify-between gap-4 py-2 text-sm">
     <dt class="text-ink-muted">{{ label }}</dt>
     <dd class="text-right">{{ value }}</dd>

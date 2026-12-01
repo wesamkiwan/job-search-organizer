@@ -17,6 +17,9 @@ Every action is a normal POST form that redirects back here (Post/Redirect/Get).
 {% block page_title %}Application{% endblock page_title %}
 
 {% block content %}
+  {% load customfields %}
+  {% builtin_fields "application" as af %}
+  {% builtin_fields "posting" as pf %}
   <a href="{% url 'applications:list' %}" class="inline-flex items-center gap-1 text-sm text-ink-muted hover:text-ink">
     <c-icon name="chevron-left" />All applications
   </a>
@@ -86,7 +89,7 @@ Every action is a normal POST form that redirects back here (Post/Redirect/Get).
         </form>
       </c-card>
 
-      {% if posting.description_text %}
+      {% if posting.description_text and not pf.description_text.is_hidden %}
         <c-card title="Job description">
           <div class="text-sm whitespace-pre-line text-ink-muted">{{ posting.description_text }}</div>
         </c-card>
@@ -131,11 +134,11 @@ Every action is a normal POST form that redirects back here (Post/Redirect/Get).
                       {{ version.document.document_type.name }} · v{{ version.version_number }} · sent {{ sent.sent_at|date:user_settings.date_format }}
                     </p>
                   </div>
-                  <div class="flex shrink-0">
-                    <c-button size="sm" variant="ghost" href="{% url 'documents:download' version.pk %}" title="Download">
+                  <div class="flex shrink-0 gap-1.5">
+                    <c-button size="sm" variant="secondary" class="px-2" href="{% url 'documents:download' version.pk %}" title="Download">
                       <c-icon name="download" /><span class="sr-only">Download {{ version }}</span>
                     </c-button>
-                    <c-button size="sm" variant="ghost" title="Remove (recorded by mistake)" @click="document.getElementById('remove-sent-{{ sent.pk }}').showModal()">
+                    <c-button size="sm" variant="danger" class="px-2" title="Remove (recorded by mistake)" @click="document.getElementById('remove-sent-{{ sent.pk }}').showModal()">
                       <c-icon name="x" /><span class="sr-only">Remove {{ version }}</span>
                     </c-button>
                   </div>
@@ -162,26 +165,33 @@ Every action is a normal POST form that redirects back here (Post/Redirect/Get).
         {% endif %}
       </c-card>
 
+      {# af / pf: the built-in fields of applications / postings with your settings  #}
+      {# (renamed labels, hidden fields), from Settings → Fields.                     #}
       <c-card title="Details">
         <dl class="divide-y divide-line">
-          {% include "partials/detail_row.html" with label="Applied" value=application.applied_on|date:user_settings.date_format %}
-          {% include "partials/detail_row.html" with label="Channel" value=application.get_channel_display %}
-          {% include "partials/detail_row.html" with label="Source" value=posting.source.name %}
-          {% include "partials/detail_row.html" with label="Priority" value=application.get_priority_display %}
-          {% include "partials/detail_row.html" with label="Interest" value=application.interest %}
-          {% include "partials/detail_row.html" with label="Follow up on" value=application.follow_up_on|date:user_settings.date_format %}
-          {% include "partials/detail_row.html" with label="Referred by" value=application.referred_by.full_name %}
-          {% include "partials/detail_row.html" with label="Salary (ad)" value=posting.salary_display %}
-          {% include "partials/detail_row.html" with label="Your expectation" value=application.salary_expectation_display %}
-          {% include "partials/detail_row.html" with label="Employment" value=posting.get_employment_type_display %}
-          {% include "partials/detail_row.html" with label="Contract" value=posting.get_contract_type_display %}
-          {% include "partials/detail_row.html" with label="Seniority" value=posting.get_seniority_display %}
-          {% include "partials/detail_row.html" with label="Earliest start" value=application.earliest_start_date|date:user_settings.date_format %}
-          {% include "partials/detail_row.html" with label="Notice period" value=application.notice_period %}
+          {% include "partials/detail_row.html" with label="Applied"|renamed:af.applied_on hidden=af.applied_on.is_hidden value=application.applied_on|date:user_settings.date_format %}
+          {% include "partials/detail_row.html" with label="Channel"|renamed:af.channel hidden=af.channel.is_hidden value=application.get_channel_display %}
+          {% include "partials/detail_row.html" with label="Source"|renamed:pf.source value=posting.source.name %}
+          {% include "partials/detail_row.html" with label="Priority"|renamed:af.priority hidden=af.priority.is_hidden value=application.get_priority_display %}
+          {% include "partials/detail_row.html" with label="Interest"|renamed:af.interest hidden=af.interest.is_hidden value=application.interest %}
+          {% include "partials/detail_row.html" with label="Follow up on"|renamed:af.follow_up_on hidden=af.follow_up_on.is_hidden value=application.follow_up_on|date:user_settings.date_format %}
+          {% include "partials/detail_row.html" with label="Referred by"|renamed:af.referred_by hidden=af.referred_by.is_hidden value=application.referred_by.full_name %}
+          {% include "partials/detail_row.html" with label="Salary (ad)" hidden=pf.salary_min.is_hidden value=posting.salary_display %}
+          {% include "partials/detail_row.html" with label="Your expectation"|renamed:af.salary_expectation hidden=af.salary_expectation.is_hidden value=application.salary_expectation_display %}
+          {% include "partials/detail_row.html" with label="Employment"|renamed:pf.employment_type hidden=pf.employment_type.is_hidden value=posting.get_employment_type_display %}
+          {% include "partials/detail_row.html" with label="Contract"|renamed:pf.contract_type hidden=pf.contract_type.is_hidden value=posting.get_contract_type_display %}
+          {% include "partials/detail_row.html" with label="Seniority"|renamed:pf.seniority hidden=pf.seniority.is_hidden value=posting.get_seniority_display %}
+          {% include "partials/detail_row.html" with label="Earliest start"|renamed:af.earliest_start_date hidden=af.earliest_start_date.is_hidden value=application.earliest_start_date|date:user_settings.date_format %}
+          {% include "partials/detail_row.html" with label="Notice period"|renamed:af.notice_period hidden=af.notice_period.is_hidden value=application.notice_period %}
+          {# Your own fields: first the application's, then the job posting's. #}
+          {% custom_values application "application" as values %}
+          {% include "customfields/partials/value_rows.html" %}
+          {% custom_values posting "posting" as values %}
+          {% include "customfields/partials/value_rows.html" %}
         </dl>
       </c-card>
 
-      {% if application.notes %}
+      {% if application.notes and not af.notes.is_hidden %}
         <c-card title="Notes">
           <p class="text-sm whitespace-pre-line text-ink-muted">{{ application.notes }}</p>
         </c-card>
@@ -218,24 +228,24 @@ Every action is a normal POST form that redirects back here (Post/Redirect/Get).
   </c-modal>
 
   {% for sent in sent_documents %}
-    <c-modal id="remove-sent-{{ sent.pk }}" title="Remove this document?" action="{% url 'documents:remove_sent' sent.pk %}">
+    <c-modal tone="danger" id="remove-sent-{{ sent.pk }}" title="Remove this document?" action="{% url 'documents:remove_sent' sent.pk %}">
       {% csrf_token %}
       “{{ sent.document_version }}” will no longer be recorded as sent with this application,
       and its timeline entry goes too. The document itself stays.
       <c-slot name="footer">
         <c-button type="submit" variant="secondary" formmethod="dialog" formnovalidate>Cancel</c-button>
-        <c-button type="submit" variant="danger">Remove</c-button>
+        <c-button type="submit" variant="danger-solid">Remove</c-button>
       </c-slot>
     </c-modal>
   {% endfor %}
 
-  <c-modal id="delete-dialog" title="Delete this application?" action="{% url 'applications:delete' application.pk %}">
+  <c-modal tone="danger" id="delete-dialog" title="Delete this application?" action="{% url 'applications:delete' application.pk %}">
     {% csrf_token %}
     The application, its timeline and its tasks will be deleted. The job posting is kept
     (marked as saved). This cannot be undone.
     <c-slot name="footer">
       <c-button type="submit" variant="secondary" formmethod="dialog" formnovalidate>Cancel</c-button>
-      <c-button type="submit" variant="danger">Delete</c-button>
+      <c-button type="submit" variant="danger-solid">Delete</c-button>
     </c-slot>
   </c-modal>
 {% endblock content %}

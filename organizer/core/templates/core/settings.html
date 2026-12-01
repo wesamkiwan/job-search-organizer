@@ -10,6 +10,7 @@ Settings page. Context:
 {% block page_title %}Settings{% endblock page_title %}
 
 {% block content %}
+  {% include "partials/settings_tabs.html" %}
   <form method="post" action="{% url 'core:settings' %}" class="max-w-2xl" novalidate>
     {% csrf_token %}
 

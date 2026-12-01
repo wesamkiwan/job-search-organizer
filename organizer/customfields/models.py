@@ -82,6 +82,15 @@ class FieldDefinition(TimeStampedModel):
         self._check_unchangeable(errors)
         if not self.key and self.entity and self.label:
             self.key = self._key_from_label()
+        elif self.key and self._key_taken():
+            # Also enforced by the unique constraint, but a ModelForm skips constraints on
+            # fields it doesn't edit (entity is set by the view), so check it here too.
+            errors["key"] = "A field with this key already exists here."
+        if self.label and self._label_taken():
+            # Two fields called "Company vibe" on one form would be confusing. Checked
+            # here only (no database constraint), so existing duplicates don't block a
+            # migration; they can still be renamed or deleted.
+            errors["label"] = "A field with this name already exists here."
         self.choices = self._clean_choices(errors)
         if not errors.get("choices") and self.default_value is not None:
             self._check_default(errors)
@@ -103,6 +112,17 @@ class FieldDefinition(TimeStampedModel):
             errors["key"] = "The key can't be changed after the field was created."
         if self.field_type != old["field_type"]:
             errors["field_type"] = "The type can't be changed after the field was created."
+
+    def _key_taken(self) -> bool:
+        others = FieldDefinition.objects.filter(entity=self.entity, key=self.key)
+        return others.exclude(pk=self.pk).exists()
+
+    def _label_taken(self) -> bool:
+        """Another field of this entity has the same label, ignoring upper/lower case
+        (label__iexact) and surrounding spaces."""
+        self.label = " ".join(self.label.split())
+        others = FieldDefinition.objects.filter(entity=self.entity, label__iexact=self.label)
+        return others.exclude(pk=self.pk).exists()
 
     def _key_from_label(self) -> str:
         """ "Team size (people)" → "team_size_people"; unique within the entity."""

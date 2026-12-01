@@ -5,11 +5,15 @@ from typing import Any, ClassVar
 from django import forms
 
 from organizer.core.forms import DateTimeInput
+from organizer.customfields.entities import Entity
+from organizer.customfields.forms import CustomFieldsFormMixin
 
 from .models import Company, Contact, ContactKind
 
 
-class CompanyForm(forms.ModelForm):
+class CompanyForm(CustomFieldsFormMixin, forms.ModelForm):
+    custom_entity = Entity.COMPANY
+    custom_fields_before = "description"
     wide_fields = ("name", "description", "notes")
 
     class Meta:
@@ -35,7 +39,9 @@ class CompanyForm(forms.ModelForm):
         }
 
 
-class ContactForm(forms.ModelForm):
+class ContactForm(CustomFieldsFormMixin, forms.ModelForm):
+    custom_entity = Entity.CONTACT
+    custom_fields_before = "notes"
     wide_fields = ("notes",)
 
     class Meta:

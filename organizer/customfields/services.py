@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 
 from django.db import transaction
+from django.db.models import Max
 
 from .entities import ENTITIES, builtin_fields, default_label
 from .models import BuiltinFieldSetting, FieldDefinition
@@ -31,6 +32,56 @@ def delete_field_definition(definition: FieldDefinition) -> int:
     return purged
 
 
+ORDER_STEP = 10  # gaps between order numbers leave room, like the pipeline stages
+
+
+def next_order(entity: str) -> int:
+    """The order number for a new field: after all existing ones."""
+    last = FieldDefinition.objects.filter(entity=entity).aggregate(Max("order"))["order__max"]
+    return (last or 0) + ORDER_STEP
+
+
+@transaction.atomic
+def move_field(definition: FieldDefinition, direction: str) -> None:
+    """Move a field one place "up" (earlier) or "down" (later) among its entity's fields.
+
+    Renumbers all of them 10, 20, 30, ... in their current order with the two swapped,
+    which also repairs equal or messy order numbers (e.g. edited in the admin).
+    """
+    fields = list(FieldDefinition.objects.filter(entity=definition.entity))
+    index = next(i for i, field in enumerate(fields) if field.pk == definition.pk)
+    other = index - 1 if direction == "up" else index + 1
+    if 0 <= other < len(fields):
+        fields[index], fields[other] = fields[other], fields[index]
+    for position, field in enumerate(fields, start=1):
+        field.order = position * ORDER_STEP
+    FieldDefinition.objects.bulk_update(fields, ["order"])
+
+
+@transaction.atomic
+def save_builtin_settings(entity: str, changes: dict[str, tuple[str, bool]]) -> None:
+    """Store {field_name: (label, is_hidden)} for an entity's built-in fields.
+
+    A field with no custom label and not hidden needs no row, so its row is deleted:
+    only real changes are stored. An empty label (or the default one) means "no rename".
+    """
+    overview = {field.name: field for field in builtin_field_overview(entity)}
+    for name, (label, is_hidden) in changes.items():
+        builtin = overview[name]
+        label = label.strip()
+        if label == builtin.default_label:
+            label = ""
+        is_hidden = is_hidden and not builtin.is_locked
+        if label or is_hidden:
+            BuiltinFieldSetting.objects.update_or_create(
+                entity=entity,
+                field_name=name,
+                defaults={"label_override": label, "is_hidden": is_hidden},
+            )
+        else:
+            BuiltinFieldSetting.objects.filter(entity=entity, field_name=name).delete()
+
+
 @dataclass(frozen=True)
 class BuiltinField:
     """One built-in field with its setting applied, for the settings page and forms."""
@@ -40,6 +91,10 @@ class BuiltinField:
     label: str
     is_hidden: bool
     is_locked: bool  # can't be hidden
+
+    @property
+    def is_renamed(self) -> bool:
+        return self.label != self.default_label
 
 
 def builtin_field_overview(entity: str) -> list[BuiltinField]:

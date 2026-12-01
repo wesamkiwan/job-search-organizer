@@ -6,6 +6,8 @@ empty values stored).
 """
 
 from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
+from decimal import Decimal
 from typing import Any
 
 from django import forms
@@ -14,7 +16,7 @@ from django.db.models import QuerySet
 from organizer.core.models import CustomDataModel
 
 from .models import FieldDefinition
-from .types import is_empty
+from .types import FieldType, is_empty
 
 
 def definitions_for(entity: str, *, include_inactive: bool = False) -> QuerySet[FieldDefinition]:
@@ -81,6 +83,53 @@ def form_initial(record: CustomDataModel, definitions: Iterable[FieldDefinition]
         for definition in definitions
         if definition.key in data
     }
+
+
+@dataclass(frozen=True)
+class DisplayValue:
+    """One custom value, ready for a detail page.
+
+    text is the value as plain text; templates use field_type for the few types that
+    need markup (links, dates in the user's format, multi-line text).
+    """
+
+    label: str
+    field_type: str
+    value: Any
+    text: str
+
+
+def display_text(definition: FieldDefinition, value: Any) -> str:
+    """A stored value (already converted by read_values) as text for people."""
+    field_type = definition.field_type
+    if field_type == FieldType.BOOLEAN:
+        return {True: "Yes", False: "No"}.get(value, str(value))
+    if field_type == FieldType.MULTI_CHOICE and isinstance(value, list):
+        return ", ".join(str(item) for item in value)
+    if not isinstance(value, Decimal):
+        if field_type == FieldType.RATING:
+            return f"{value}/5"
+        return str(value)
+    if field_type == FieldType.MONEY:
+        return f"{value:,.2f}"  # 65000 → "65,000.00"
+    # normalize() drops trailing zeros (12.5000 → 12.5); "f" avoids "1E+1" for 10.
+    return f"{value.normalize():f}"
+
+
+def display_values(record: CustomDataModel, entity: str) -> list[DisplayValue]:
+    """The record's custom values that have a value, in field order (active fields only)."""
+    definitions = list(definitions_for(entity))
+    values = read_values(record, definitions)
+    return [
+        DisplayValue(
+            label=definition.label,
+            field_type=definition.field_type,
+            value=values[definition.key],
+            text=display_text(definition, values[definition.key]),
+        )
+        for definition in definitions
+        if definition.key in values
+    ]
 
 
 def write_values(

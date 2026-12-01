@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% comment %}
+Settings → Fields, for one entity (?entity=). Context:
+  entity, entity_label: the chosen entity ("company", "Company")
+  entities:     all entities as (value, label), for the tabs
+  definitions:  the entity's custom fields incl. inactive ones, each with .usage (records
+                that have a value)
+  builtin_form: BuiltinSettingsForm (rename / hide built-in fields)
+Every button is a small POST form that redirects back here (Post/Redirect/Get).
+{% endcomment %}
+
+{% block title %}Fields · Settings · Job Search Organizer{% endblock title %}
+
+{% block page_title %}Settings{% endblock page_title %}
+
+{% block content %}
+  {% include "partials/settings_tabs.html" %}
+
+  <div class="max-w-4xl space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      {# Which kind of record: one tab per entity, styled like the List / Board switch. #}
+      <nav aria-label="Record type" class="inline-flex flex-wrap rounded-md border border-line-strong bg-surface p-0.5 text-sm">
+        {% for value, label in entities %}
+          <a href="?entity={{ value }}" {% if value == entity %}aria-current="page"{% endif %}
+             class="rounded px-3 py-1 {% if value == entity %}bg-surface-muted font-medium text-ink{% else %}text-ink-muted hover:text-ink{% endif %}">{{ label }}</a>
+        {% endfor %}
+      </nav>
+      <c-button href="{% url 'customfields:create' %}?entity={{ entity }}"><c-icon name="plus" />Add field</c-button>
+    </div>
+
+    {# --- Your own fields ------------------------------------------------------------ #}
+    {% if definitions %}
+      <c-card flush title="Your fields" description="Extra fields on every {{ entity_label|lower }}. Deactivate a field to hide it and keep its data.">
+        <c-table>
+          <thead>
+            <tr>
+              <th scope="col">Field</th>
+              <th scope="col">Type</th>
+              <th scope="col">Used in</th>
+              <th scope="col">Status</th>
+              <th scope="col"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for definition in definitions %}
+              <tr>
+                <td>
+                  <span class="font-medium {% if not definition.is_active %}text-ink-subtle{% endif %}">{{ definition.label }}</span>
+                  {% if definition.is_required %}<c-badge class="ml-1">Required</c-badge>{% endif %}
+                  <div class="font-mono text-xs text-ink-subtle">{{ definition.key }}</div>
+                </td>
+                <td class="whitespace-nowrap text-ink-muted">
+                  {{ definition.get_field_type_display }}
+                  {% if definition.choices %}<div class="max-w-48 truncate text-xs text-ink-subtle" title="{{ definition.choices|join:', ' }}">{{ definition.choices|join:", " }}</div>{% endif %}
+                </td>
+                <td class="whitespace-nowrap text-ink-muted">{{ definition.usage }} record{{ definition.usage|pluralize }}</td>
+                <td>
+                  {% if definition.is_active %}<c-badge tone="success">Active</c-badge>{% else %}<c-badge>Inactive</c-badge>{% endif %}
+                </td>
+                <td>
+                  {# Row actions as real (bordered) buttons; Delete is red and only opens #}
+                  {# the confirmation dialog below. The first row's "up" and the last    #}
+                  {# row's "down" are disabled (not left out) so the buttons line up.     #}
+                  <div class="flex items-center justify-end gap-1.5">
+                    {# Not :disabled="forloop.first": cotton would write disabled="False", #}
+                    {# and browsers treat ANY disabled attribute as disabled.               #}
+                    <form method="post" action="{% url 'customfields:move' definition.pk 'up' %}">
+                      {% csrf_token %}
+                      {% if forloop.first %}
+                        <c-button size="sm" variant="secondary" class="px-2" disabled><c-icon name="arrow-up" /><span class="sr-only">Already first</span></c-button>
+                      {% else %}
+                        <c-button type="submit" size="sm" variant="secondary" class="px-2" title="Move up"><c-icon name="arrow-up" /><span class="sr-only">Move {{ definition.label }} up</span></c-button>
+                      {% endif %}
+                    </form>
+                    <form method="post" action="{% url 'customfields:move' definition.pk 'down' %}">
+                      {% csrf_token %}
+                      {% if forloop.last %}
+                        <c-button size="sm" variant="secondary" class="px-2" disabled><c-icon name="arrow-down" /><span class="sr-only">Already last</span></c-button>
+                      {% else %}
+                        <c-button type="submit" size="sm" variant="secondary" class="px-2" title="Move down"><c-icon name="arrow-down" /><span class="sr-only">Move {{ definition.label }} down</span></c-button>
+                      {% endif %}
+                    </form>
+                    <c-button size="sm" variant="secondary" href="{% url 'customfields:edit' definition.pk %}">Edit</c-button>
+                    <form method="post" action="{% url 'customfields:toggle' definition.pk %}">
+                      {% csrf_token %}
+                      <c-button type="submit" size="sm" variant="secondary">{% if definition.is_active %}Deactivate{% else %}Activate{% endif %}</c-button>
+                    </form>
+                    <c-button size="sm" variant="danger" @click="document.getElementById('delete-{{ definition.pk }}').showModal()"><c-icon name="trash-2" />Delete…</c-button>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </c-table>
+      </c-card>
+
+      {% for definition in definitions %}
+        <c-modal tone="danger" id="delete-{{ definition.pk }}" title="Delete “{{ definition.label }}”?" action="{% url 'customfields:delete' definition.pk %}">
+          {% csrf_token %}
+          {% if definition.usage %}
+            <strong class="text-ink">{{ definition.usage }} record{{ definition.usage|pluralize }}</strong>
+            {{ definition.usage|pluralize:"has,have" }} a value for this field. Deleting removes the field
+            <strong class="text-ink">and these values</strong>. This cannot be undone.
+          {% else %}
+            No record has a value for this field yet. This cannot be undone.
+          {% endif %}
+          <p class="mt-2">To hide the field but keep its data, deactivate it instead.</p>
+          <c-slot name="footer">
+            <c-button type="submit" variant="secondary" formmethod="dialog" formnovalidate>Cancel</c-button>
+            <c-button type="submit" variant="danger-solid">Delete field</c-button>
+          </c-slot>
+        </c-modal>
+      {% endfor %}
+    {% else %}
+      <c-empty-state icon="plus" title="No fields of your own yet"
+                     description="Add fields that every {{ entity_label|lower }} should have, e.g. “Referral (yes / no)” or “Team size”.">
+        <c-button href="{% url 'customfields:create' %}?entity={{ entity }}"><c-icon name="plus" />Add field</c-button>
+      </c-empty-state>
+    {% endif %}
+
+    {# --- Built-in fields ----------------------------------------------------------- #}
+    <form method="post" action="{% url 'customfields:builtin_save' %}?entity={{ entity }}" novalidate>
+      {% csrf_token %}
+      <c-card flush title="Built-in fields" description="Rename a field, or hide one you don't use. Hidden fields keep their data. Fields marked “Needed” can be renamed but not hidden.">
+        <c-table>
+          <thead>
+            <tr>
+              <th scope="col">Field</th>
+              <th scope="col">Your name for it</th>
+              <th scope="col">Hidden</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for builtin, label_field, hidden_field in builtin_form.rows %}
+              <tr>
+                <td class="whitespace-nowrap">
+                  <label for="{{ label_field.auto_id }}" class="{% if builtin.is_hidden %}text-ink-subtle line-through{% endif %}">{{ builtin.default_label }}</label>
+                </td>
+                <td class="w-full">
+                  <input id="{{ label_field.auto_id }}" name="{{ label_field.html_name }}" type="text"
+                         value="{{ label_field.value|default_if_none:'' }}" placeholder="{{ builtin.default_label }}" maxlength="100"
+                         class="block h-8 w-full max-w-xs rounded-md border border-line-input bg-surface px-2.5 text-sm text-ink placeholder:text-ink-subtle focus-visible:border-accent focus-visible:outline-1 focus-visible:outline-offset-0">
+                </td>
+                <td>
+                  {% if hidden_field %}
+                    <input id="{{ hidden_field.auto_id }}" name="{{ hidden_field.html_name }}" type="checkbox"
+                           {% if hidden_field.value %}checked{% endif %} class="size-4 accent-accent"
+                           aria-label="Hide {{ builtin.default_label }}">
+                  {% else %}
+                    <c-badge>Needed</c-badge>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </c-table>
+        <div class="flex justify-end border-t border-line px-5 py-3">
+          <c-button type="submit">Save built-in fields</c-button>
+        </div>
+      </c-card>
+    </form>
+  </div>
+{% endblock content %}

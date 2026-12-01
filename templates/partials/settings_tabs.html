@@ -1,0 +1,12 @@
+{% comment %}
+Tabs at the top of the settings pages: Preferences (core) and Fields (customfields).
+The active tab follows the URL namespace of the current page.
+{% endcomment %}
+{% with ns=request.resolver_match.namespace %}
+  <nav aria-label="Settings" class="mb-6 flex gap-6 border-b border-line text-sm">
+    <a href="{% url 'core:settings' %}" {% if ns == "core" %}aria-current="page"{% endif %}
+       class="-mb-px border-b-2 pb-2.5 {% if ns == 'core' %}border-accent font-medium text-ink{% else %}border-transparent text-ink-muted hover:text-ink{% endif %}">Preferences</a>
+    <a href="{% url 'customfields:overview' %}" {% if ns == "customfields" %}aria-current="page"{% endif %}
+       class="-mb-px border-b-2 pb-2.5 {% if ns == 'customfields' %}border-accent font-medium text-ink{% else %}border-transparent text-ink-muted hover:text-ink{% endif %}">Fields</a>
+  </nav>
+{% endwith %}
