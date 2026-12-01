@@ -7,7 +7,8 @@ compare. Registered with @widget, like the core widgets; imported in AppConfig.r
 """
 
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from statistics import mean, median, quantiles
 from typing import Any
@@ -43,6 +44,8 @@ class Row:
     responded: int
     interviewed: int
     url: str = ""
+    best_response: bool = False  # the clearly best response rate of its table
+    best_interview: bool = False
 
     @property
     def response_rate(self) -> float | None:
@@ -66,6 +69,42 @@ class Row:
 
 
 ROW_HEADERS = ("Group", "Sent", "Response rate", "Interview rate")
+NOT_SET = "Not set"  # the group of applications without a value: never "the best"
+
+
+def _best(rows: list[Row], rate: Callable[[Row], float | None]) -> Row | None:
+    """The row with the clearly highest rate: enough data, and no tie, and above 0%.
+    "Clearly" matters: highlighting one of two equal rows would invent a winner."""
+    values = [rate(row) or 0 for row in rows]
+    top = max(values, default=0)
+    if top == 0 or values.count(top) > 1:
+        return None
+    return rows[values.index(top)]
+
+
+def mark_best(rows: list[Row]) -> list[Row]:
+    """Mark the best response and interview rate of a table, so the template can make
+    them stand out. Only groups with enough data compete, and at least two of them."""
+    judged = [row for row in rows if not row.few and row.label != NOT_SET]
+    if len(judged) < 2:
+        return rows
+    best_response = _best(judged, lambda row: row.response_rate)
+    best_interview = _best(judged, lambda row: row.interview_rate)
+    return [
+        replace(row, best_response=row is best_response, best_interview=row is best_interview)
+        for row in rows
+    ]
+
+
+def section(title: str, rows: list[Row]) -> dict[str, Any]:
+    """One table of the performance template, with its best rows marked."""
+    marked = mark_best(rows)
+    return {
+        "title": title,
+        "rows": marked,
+        "best_response": any(row.best_response for row in marked),
+        "best_interview": any(row.best_interview for row in marked),
+    }
 
 
 def rows_by(
@@ -97,14 +136,14 @@ def rows_by(
         url = ""
         if links is not None and link_param and key not in (None, ""):
             url = links.group("sent", **{link_param: str(key)})
-        label = labels.get(key) or labels.get("", "Not set")
+        label = labels.get(key) or labels.get("", NOT_SET)
         rows.append(Row(label, values["n"], values["responded"], values["interviewed"], url))
     return rows
 
 
 def _performance(rows: list[Row], empty: str) -> dict[str, Any]:
     return {
-        "sections": [{"title": "", "rows": rows}] if rows else [],
+        "sections": [section("", rows)] if rows else [],
         "empty_text": empty,
         "min_sample": MIN_SAMPLE,
         "table": Table(ROW_HEADERS, [row.table_row() for row in rows]),
@@ -194,10 +233,10 @@ def profiles(ctx: FilterContext, links: Links) -> dict[str, Any]:
         ("Employment", "posting__employment_type", EmploymentType.choices, "employment_type"),
         ("Seniority", "posting__seniority", Seniority.choices, ""),
     ):
-        labels: dict[Any, str] = {**dict(choices), "": "Not set"}
+        labels: dict[Any, str] = {**dict(choices), "": NOT_SET}
         rows = rows_by(ctx, field, labels, link_param=param, links=links)
         if rows:
-            sections.append({"title": title, "rows": rows})
+            sections.append(section(title, rows))
             all_rows += [
                 Row(f"{title}: {r.label}", r.sent, r.responded, r.interviewed) for r in rows
             ]

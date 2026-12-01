@@ -25,6 +25,9 @@ minor release while the project is in early development (0.x).
 - "Time in stage" is a dot/range plot: every stay as a dot, the middle half of the stays
   as a band and the median as a tick, on one shared days axis (the median replaces the
   average, which a single long stay can distort).
+- Performance tables (source, channel, document, job profile, your fields) mark the
+  clearly best response and interview rate ("best"), when at least two groups have
+  enough data and there is no tie; the other meters of that column fade a little.
 
 ## [0.5.0] - 2026-12-01
 

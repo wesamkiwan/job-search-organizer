@@ -12,7 +12,7 @@ from pytest_django.asserts import assertContains
 from organizer.analytics import insights, performance
 from organizer.analytics.filters import FilterContext, Period, Preset, period_for
 from organizer.analytics.models import Goal
-from organizer.analytics.performance import MIN_SAMPLE, Row, StageSpread
+from organizer.analytics.performance import MIN_SAMPLE, Row, StageSpread, mark_best
 from organizer.analytics.trends import EN_DASH
 from organizer.analytics.widgets import WIDGETS, Links
 from organizer.applications import services
@@ -89,6 +89,48 @@ def test_performance_by_channel_names_unset_channels() -> None:
     assert set(by_channel) == {"Referral", "Not set"}
     assert by_channel["Not set"].url == ""  # nothing to filter by
     assert "channel=referral" in by_channel["Referral"].url
+
+
+def test_the_clearly_best_group_is_marked() -> None:
+    stepstone = SourceFactory.create(name="StepStone")
+    linkedin = SourceFactory.create(name="LinkedIn")
+    for i in range(MIN_SAMPLE):
+        answer(apply(days_ago(10), source=stepstone), days_ago(5))  # 5 of 5 answered
+        posting = apply(days_ago(10), source=linkedin)
+        if i < 2:
+            answer(posting, days_ago(5), "Interviewing")  # 2 of 5 answered + interviewed
+    apply(days_ago(10))  # Manual: 1 application, too few to compete
+    section = build("sources")["sections"][0]
+    by_source = {row.label: row for row in section["rows"]}
+    assert by_source["StepStone"].best_response and not by_source["LinkedIn"].best_response
+    assert by_source["LinkedIn"].best_interview and not by_source["StepStone"].best_interview
+    assert not by_source["Manual"].best_response
+    assert section["best_response"] and section["best_interview"]
+
+
+def test_no_best_without_a_clear_winner() -> None:
+    def row(label: str, sent: int, responded: int) -> Row:
+        return Row(label, sent, responded, 0)
+
+    # A tie, and nobody got an interview: no winner in either column.
+    tie = mark_best([row("A", 5, 2), row("B", 5, 2)])
+    assert not any(r.best_response or r.best_interview for r in tie)
+    # Only one group with enough data; "Not set" never competes.
+    alone = mark_best([row("A", 5, 1), row("B", 2, 2), row("Not set", 9, 9)])
+    assert not any(r.best_response for r in alone)
+    # Two real groups: the clearly higher one wins, "Not set" still doesn't.
+    marked = mark_best([row("A", 5, 1), row("B", 5, 3), row("Not set", 9, 9)])
+    assert [r.best_response for r in marked] == [False, True, False]
+
+
+def test_best_group_is_shown_on_the_dashboard(admin_client: Client) -> None:
+    stepstone = SourceFactory.create(name="StepStone")
+    linkedin = SourceFactory.create(name="LinkedIn")
+    for _ in range(MIN_SAMPLE):
+        answer(apply(days_ago(10), source=stepstone), days_ago(5))
+        apply(days_ago(10), source=linkedin)
+    response = admin_client.get(reverse("analytics:dashboard"))
+    assertContains(response, '<span class="w-7 text-[11px] text-ink-muted">best</span>')
 
 
 def test_performance_tables_when_empty() -> None:

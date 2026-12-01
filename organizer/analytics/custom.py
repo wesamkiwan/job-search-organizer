@@ -26,10 +26,8 @@ from organizer.customfields.values import definitions_for, display_text
 
 from . import metrics
 from .filters import FilterContext
-from .performance import MIN_SAMPLE, ROW_HEADERS, Row
+from .performance import MIN_SAMPLE, NOT_SET, ROW_HEADERS, Row, section
 from .widgets import Links, Table, widget
-
-NOT_SET = "Not set"
 
 
 @dataclass(frozen=True)
@@ -111,7 +109,7 @@ def custom_fields(ctx: FilterContext, links: Links) -> dict[str, Any]:
         if ctx.sent().exists():
             for ref in refs:
                 rows = dimension_rows(ctx, ref)
-                sections.append({"title": ref.title, "rows": rows})
+                sections.append(section(ref.title, rows))
                 table_rows += [(ref.title, *row.table_row()) for row in rows]
     return {
         "sections": sections,
