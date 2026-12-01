@@ -1,0 +1,49 @@
+{% comment %}
+The funnel: one bar per step on ONE baseline (bars compare more exactly than a centred
+funnel shape). Behind each bar a faint track in a lighter step of the same blue shows
+how big the step before was, so the part that dropped off is visible. Between the steps:
+the conversion ("50% moved on, 1 of 2"). The step with the lowest conversion is marked
+"Biggest drop" in words, never by colour alone. Each step links to its applications.
+item.steps: [widgets.FunnelStep]
+{% endcomment %}
+{% load l10n %}
+{% if item.steps %}
+  <ol>
+    {% for step in item.steps %}
+      <li>
+        {% if not forloop.first %}
+          <p class="my-1.5 flex flex-wrap items-center gap-x-1.5 pl-0.5 text-xs {% if step.is_biggest_drop %}font-medium text-ink{% else %}text-ink-muted{% endif %}">
+            <c-icon name="arrow-down" class="size-3" />
+            <span><span class="tabular-nums">{{ step.conversion_text }}</span> moved on{% if step.previous_count %} <span class="text-ink-subtle">· {{ step.count }} of {{ step.previous_count }}</span>{% endif %}</span>
+            {% if step.is_biggest_drop %}
+              <span class="rounded-sm border border-line-strong px-1 py-px text-[11px] text-ink">Biggest drop</span>
+            {% endif %}
+          </p>
+        {% endif %}
+        <a href="{{ step.url }}" class="group block rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2"
+           title="{{ step.label }}: {{ step.count }} ({{ step.share_text }} of sent)">
+          <div class="flex items-baseline justify-between gap-3 text-sm">
+            <span class="group-hover:text-accent group-hover:underline">{{ step.label }}</span>
+            <span class="shrink-0 tabular-nums">
+              <span class="font-medium">{{ step.count }}</span>{% if not forloop.first %} <span class="text-ink-subtle">· {{ step.share_text }} of sent</span>{% endif %}
+            </span>
+          </div>
+          <div class="relative mt-1 h-3 border-l border-line-strong">
+            {% if step.previous_share %}
+              <div class="absolute inset-y-0 left-0 rounded-r-[4px] bg-chart-heat-1" style="width: calc({{ step.previous_share|unlocalize }} * 100%)" aria-hidden="true"></div>
+            {% endif %}
+            {% if step.count %}
+              <div class="relative h-full rounded-r-[4px] bg-chart-1 transition-opacity group-hover:opacity-80" style="width: calc({{ step.share|unlocalize }} * 100%)"></div>
+            {% endif %}
+          </div>
+        </a>
+      </li>
+    {% endfor %}
+  </ol>
+  <p class="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-muted" aria-hidden="true">
+    <span class="inline-flex items-center gap-1.5"><span class="h-2 w-3 rounded-[2px] bg-chart-1"></span>Reached this step</span>
+    <span class="inline-flex items-center gap-1.5"><span class="h-2 w-3 rounded-[2px] bg-chart-heat-1"></span>Dropped off since the step before</span>
+  </p>
+{% else %}
+  <p class="text-sm text-ink-muted">No applications sent in this period.</p>
+{% endif %}

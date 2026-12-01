@@ -3,7 +3,9 @@ A performance table: one row per group (source, channel, document version, ...) 
 number sent and two meters (response rate, interview rate). Each meter's track is the
 lightest step of the same hue; the percentage is always printed next to it. Groups with
 fewer than item.min_sample applications are marked "few data": their rates can be chance.
-item.sections: [{"title": str, "rows": [performance.Row]}];  item.empty_text
+The clearly best rate of a table (enough data, no tie) is bold and labelled "best" in
+words; the other meters of that table fade a little, so the winner stands out.
+item.sections: [{"title": str, "rows": [performance.Row], "best_response": bool, "best_interview": bool}];  item.empty_text
 {% endcomment %}
 {% if item.sections %}
   {% for section in item.sections %}
@@ -28,14 +30,16 @@ item.sections: [{"title": str, "rows": [performance.Row]}];  item.empty_text
               <td class="py-2 pr-3 text-right">{{ row.sent }}</td>
               <td class="py-2 pr-3">
                 <div class="flex items-center gap-2">
-                  <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-chart-heat-1"><div class="h-full rounded-full bg-chart-1" style="width: {% widthratio row.responded row.sent 100 %}%"></div></div>
-                  <span class="w-9 text-right text-xs">{% widthratio row.responded row.sent 100 %}%</span>
+                  <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-chart-heat-1"><div class="h-full rounded-full bg-chart-1 {% if section.best_response and not row.best_response %}opacity-50{% endif %}" style="width: {% widthratio row.responded row.sent 100 %}%"></div></div>
+                  <span class="w-9 text-right text-xs {% if row.best_response %}font-semibold text-ink{% endif %}">{% widthratio row.responded row.sent 100 %}%</span>
+                  {% if section.best_response %}<span class="w-7 text-[11px] text-ink-muted">{% if row.best_response %}best{% endif %}</span>{% endif %}
                 </div>
               </td>
               <td class="py-2">
                 <div class="flex items-center gap-2">
-                  <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-chart-heat-1"><div class="h-full rounded-full bg-chart-1" style="width: {% widthratio row.interviewed row.sent 100 %}%"></div></div>
-                  <span class="w-9 text-right text-xs">{% widthratio row.interviewed row.sent 100 %}%</span>
+                  <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-chart-heat-1"><div class="h-full rounded-full bg-chart-1 {% if section.best_interview and not row.best_interview %}opacity-50{% endif %}" style="width: {% widthratio row.interviewed row.sent 100 %}%"></div></div>
+                  <span class="w-9 text-right text-xs {% if row.best_interview %}font-semibold text-ink{% endif %}">{% widthratio row.interviewed row.sent 100 %}%</span>
+                  {% if section.best_interview %}<span class="w-7 text-[11px] text-ink-muted">{% if row.best_interview %}best{% endif %}</span>{% endif %}
                 </div>
               </td>
             </tr>

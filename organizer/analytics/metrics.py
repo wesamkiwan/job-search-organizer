@@ -201,6 +201,17 @@ def _stage_events(stages: Q) -> Q:
     )
 
 
+def response_events() -> Q:
+    """Timeline entries that are an employer's answer: moving into a response stage, or
+    "Email received". For Min(..., filter=...) on an application's events."""
+    return _stage_events(RESPONSE_STAGES) | Q(events__kind=EventKind.EMAIL_RECEIVED)
+
+
+def interview_events() -> Q:
+    """Timeline entries that move an application into an interview (or offer) stage."""
+    return _stage_events(INTERVIEW_STAGES)
+
+
 # --- groups: WHICH applications are behind a number (for counting and drill-down) --------
 
 
@@ -374,8 +385,7 @@ def ghosting_rate(ctx: FilterContext) -> MetricResult:
     group="responded",
 )
 def days_to_first_response(ctx: FilterContext) -> MetricResult:
-    response_events = _stage_events(RESPONSE_STAGES) | Q(events__kind=EventKind.EMAIL_RECEIVED)
-    return _average_days_until(ctx.sent(), response_events)
+    return _average_days_until(ctx.sent(), response_events())
 
 
 @metric(

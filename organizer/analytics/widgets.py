@@ -12,23 +12,28 @@ See docs/adr/0007-dashboard-charts-server-rendered.md.
 
 from collections import Counter
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from typing import Any
 from urllib.parse import urlencode
 
-from django.db.models import Count, Q
+from django.db.models import Count, Min, Q
 from django.urls import reverse
+from django.utils import timezone
 
 from organizer.applications.models import PipelineStage
 
-from . import metrics
+from . import metrics, trends
 from .filters import FilterContext, Period
 from .goals import goal_progress
 from .metrics import GROUPS, Unit, compare
 from .models import Goal, GoalPeriod
 
 # --- shared pieces -----------------------------------------------------------------------
+
+# Rates from fewer applications than this are shown, but marked as "few data", and the
+# insights panel ignores them: 1 answer out of 2 is not a "50% response rate".
+MIN_SAMPLE = 5
 
 
 @dataclass(frozen=True)
@@ -132,6 +137,7 @@ class Tile:
     direction: str  # "up", "down" or ""
     description: str
     url: str
+    sparkline: trends.Sparkline | None = None  # the last 12 periods (None for snapshots)
 
 
 def format_value(result: metrics.MetricResult) -> str:
@@ -175,6 +181,7 @@ def tile(key: str, ctx: FilterContext, links: Links) -> Tile:
         direction="" if not change else ("up" if change > 0 else "down"),
         description=metric.description,
         url=links.group(metric.group) if metric.group else "",
+        sparkline=trends.sparkline(metric, ctx, format_value),
     )
 
 
@@ -188,10 +195,15 @@ def tile(key: str, ctx: FilterContext, links: Links) -> Tile:
 def kpis(ctx: FilterContext, links: Links) -> dict[str, Any]:
     tiles = [tile(key, ctx, links) for key in KPI_KEYS]
     table = Table(
-        ("Metric", "Value", "Detail", "Change"),
-        [(t.label, t.value, t.detail, t.change) for t in tiles],
+        ("Metric", "Value", "Detail", "Change", "Trend (oldest to newest)"),
+        [(t.label, t.value, t.detail, t.change, _trend_text(t.sparkline)) for t in tiles],
     )
     return {"tiles": tiles, "compared": ctx.previous() is not None, "table": table}
+
+
+def _trend_text(sparkline: trends.Sparkline | None) -> str:
+    """The sparkline as text for the table view and CSV: '40% · 52% · 58%'."""
+    return "" if sparkline is None else " · ".join(p.text for p in sparkline.points)
 
 
 # --- goal ----------------------------------------------------------------------------------
@@ -212,30 +224,73 @@ def goal(ctx: FilterContext, links: Links) -> dict[str, Any]:
 # --- funnel --------------------------------------------------------------------------------
 
 
+FUNNEL_STEPS = ("sent", "responded", "interviewed", "offered")
+
+
+@dataclass(frozen=True)
+class FunnelStep:
+    """One step of the funnel, and how many of the step before it made it here."""
+
+    label: str
+    count: int
+    share: float  # of sent, 0..1: the bar's length
+    url: str
+    previous_count: int | None = None  # None for the first step ("sent")
+    previous_share: float = 0  # the step before, of sent: the faint track behind the bar
+    is_biggest_drop: bool = False
+
+    @property
+    def conversion(self) -> float | None:
+        """Of the step before, how many got here (None: nobody was in the step before)."""
+        if not self.previous_count:
+            return None
+        return self.count / self.previous_count
+
+    @property
+    def share_text(self) -> str:
+        return percent(self.share)
+
+    @property
+    def conversion_text(self) -> str:
+        return percent(self.conversion)
+
+
 @widget(
     "funnel",
     "Funnel",
-    "Of the applications sent in the period: how far did they get?",
-    "bar_list.html",
+    "Of the applications sent in the period: how far did they get, step by step?",
+    "funnel.html",
 )
 def funnel(ctx: FilterContext, links: Links) -> dict[str, Any]:
-    steps = ["sent", "responded", "interviewed", "offered"]
-    counts = [GROUPS[key].members(ctx).count() for key in steps]
+    counts = [GROUPS[key].members(ctx).count() for key in FUNNEL_STEPS]
     sent_count = counts[0]
-    items = []
-    for key, count in zip(steps, counts, strict=True):
-        share = count / sent_count if sent_count else None
-        note = "" if key == "sent" else f"{percent(share)} of sent"
-        items.append((GROUPS[key].label, count, str(count), links.group(key), note))
+    steps = []
+    for i, key in enumerate(FUNNEL_STEPS):
+        previous = counts[i - 1] if i else None
+        steps.append(
+            FunnelStep(
+                label=GROUPS[key].label,
+                count=counts[i],
+                share=counts[i] / sent_count if sent_count else 0,
+                url=links.group(key),
+                previous_count=previous,
+                previous_share=(previous or 0) / sent_count if sent_count else 0,
+            )
+        )
+    # The step that loses the most (the lowest conversion), once the step before it has
+    # enough applications to say so: that is where to look first.
+    judged = [s for s in steps if s.previous_count and s.previous_count >= MIN_SAMPLE]
+    worst = min(judged, key=lambda s: s.conversion or 0, default=None)
+    if worst and (worst.conversion or 0) < 1:  # nobody lost anywhere: no "drop" to show
+        steps = [replace(s, is_biggest_drop=s is worst) for s in steps]
     table = Table(
-        ("Step", "Applications", "Share of sent"),
-        [(label, text, note or "100%") for label, _, text, _, note in items],
+        ("Step", "Applications", "Share of sent", "From the step before"),
+        [
+            (s.label, str(s.count), s.share_text if sent_count else "—", s.conversion_text)
+            for s in steps
+        ],
     )
-    return {
-        "bars": bars(items) if sent_count else [],
-        "empty_text": "No applications sent in this period.",
-        "table": table,
-    }
+    return {"steps": steps if sent_count else [], "table": table}
 
 
 # --- applications per week -----------------------------------------------------------------
@@ -289,6 +344,63 @@ def weekly(ctx: FilterContext, links: Links) -> dict[str, Any]:
         "label_every": max(1, -(-len(columns) // 9)),  # at most ~9 date labels (ceil)
         "table": table,
     }
+
+
+# --- responses & interviews per week -----------------------------------------------------
+
+
+@widget(
+    "responses",
+    "Responses & interviews per week",
+    "Employer answers and interview invitations by the week they came in, whenever you "
+    "applied (dated by the timeline).",
+    "line_chart.html",
+    size="full",
+)
+def responses(ctx: FilterContext, links: Links) -> dict[str, Any]:
+    """Unlike the rates (grouped by the day you APPLIED), this counts by the day the
+    answer CAME: the first response and the first interview stage of each application.
+    Both Min(...) values come from one query; the counting per week happens in Python."""
+    firsts = (
+        ctx.applications()
+        .filter(applied_on__isnull=False)
+        .annotate(
+            response=Min("events__occurred_at", filter=metrics.response_events()),
+            interview=Min("events__occurred_at", filter=metrics.interview_events()),
+        )
+        .values_list("response", "interview")
+    )
+    response_days: list[date] = []
+    interview_days: list[date] = []
+    for response, interview in firsts:
+        # occurred_at is a moment in UTC; localdate() turns it into the day in Berlin.
+        if response and ctx.period.contains(day := timezone.localdate(response)):
+            response_days.append(day)
+        if interview and ctx.period.contains(day := timezone.localdate(interview)):
+            interview_days.append(day)
+    headers = ("Week starting", "Responses", "Interviews")
+    if not response_days and not interview_days:
+        return {"series": [], "table": Table(headers, [])}
+    weeks = [
+        w.start
+        for w in weeks_of(ctx.period, min(response_days + interview_days))
+        if w.start is not None
+    ]
+    per_week = Counter(trends.monday(d) for d in response_days)
+    interviews_per_week = Counter(trends.monday(d) for d in interview_days)
+    labels = [f"{w.day} {w:%b}" for w in weeks]
+    chart = trends.line_chart(
+        labels,
+        [
+            ("Responses", [per_week[w] for w in weeks]),
+            ("Interviews", [interviews_per_week[w] for w in weeks]),
+        ],
+    )
+    rows = [
+        (label, str(per_week[w]), str(interviews_per_week[w]))
+        for label, w in zip(labels, weeks, strict=True)
+    ]
+    return {**chart, "table": Table(headers, rows)}
 
 
 # --- pipeline by stage ---------------------------------------------------------------------
@@ -399,6 +511,7 @@ DEFAULT_LAYOUT = (
     "goal",
     "funnel",
     "weekly",
+    "responses",
     "pipeline",
     "outcomes",
     # batch C: what works? (registered in performance.py and insights.py)

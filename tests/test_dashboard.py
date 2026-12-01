@@ -172,21 +172,65 @@ def test_funnel() -> None:
     interviewed = apply(days_ago(10))
     services.change_stage(interviewed, stage("Interviewing"), occurred_at=at(days_ago(5)))
     apply(days_ago(10))
-    bars = build("funnel")["bars"]
-    assert [(b.label, b.value) for b in bars] == [
+    steps = build("funnel")["steps"]
+    assert [(s.label, s.count) for s in steps] == [
         ("Applications sent", 2),
         ("Got a response", 1),
         ("Got an interview", 1),
         ("Got an offer", 0),
     ]
-    assert bars[1].note == "50% of sent"
-    assert bars[0].share == 1.0 and bars[3].share == 0
+    assert steps[1].share_text == "50%"
+    assert steps[0].share == 1.0 and steps[3].share == 0
+    # Step conversion: of the step before, how many got here.
+    assert [s.conversion_text for s in steps] == ["—", "50%", "100%", "0%"]
+    assert steps[2].previous_share == 0.5  # the track behind the bar: the step before
+    assert not any(s.is_biggest_drop for s in steps)  # too few applications to judge
 
 
-def test_funnel_without_applications() -> None:
+def test_funnel_marks_the_biggest_drop() -> None:
+    for _ in range(6):
+        apply(days_ago(10))
+    for application in Application.objects.all()[:4]:
+        services.change_stage(application, stage("Screening"), occurred_at=at(days_ago(5)))
+    steps = build("funnel")["steps"]
+    # sent → response: 4 of 6 (67%). The next steps have too few (< 5) to be judged.
+    assert [s.is_biggest_drop for s in steps] == [False, True, False, False]
+    rows = build("funnel")["table"].rows
+    assert rows[1] == ("Got a response", "4", "67%", "67%")
+
+
+def test_funnel_never_marks_a_step_that_lost_nobody() -> None:
+    for _ in range(5):
+        answered = apply(days_ago(10))
+        services.change_stage(answered, stage("Screening"), occurred_at=at(days_ago(5)))
+    steps = build("funnel")["steps"]
+    assert steps[1].conversion == 1 and not steps[1].is_biggest_drop
+    assert steps[2].is_biggest_drop  # 0 of 5 got an interview
+
+
+def test_funnel_without_any_drop_marks_nothing() -> None:
+    for _ in range(5):
+        offered = apply(days_ago(10))  # an offer counts as response and interview too
+        services.change_stage(offered, stage("Offer"), occurred_at=at(days_ago(5)))
+    steps = build("funnel")["steps"]
+    assert [s.conversion_text for s in steps] == ["—", "100%", "100%", "100%"]
+    assert not any(s.is_biggest_drop for s in steps)
+
+
+def test_funnel_without_applications(admin_client: Client) -> None:
     data = build("funnel")
-    assert data["bars"] == []
-    assert data["table"].rows[0] == ("Applications sent", "0", "100%")
+    assert data["steps"] == []
+    assert data["table"].rows[0] == ("Applications sent", "0", "—", "—")
+    assertContains(admin_client.get(reverse("analytics:dashboard")), "No applications sent")
+
+
+def test_dashboard_shows_the_funnel(admin_client: Client) -> None:
+    for _ in range(5):
+        apply(days_ago(10))
+    response = admin_client.get(reverse("analytics:dashboard"))
+    assertContains(response, "moved on")
+    assertContains(response, "Biggest drop")
+    assertContains(response, "Dropped off since the step before")
 
 
 def test_weekly_columns_and_goal_line() -> None:

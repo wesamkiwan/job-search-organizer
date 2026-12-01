@@ -7,9 +7,10 @@ compare. Registered with @widget, like the core widgets; imported in AppConfig.r
 """
 
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
-from statistics import mean, median
+from statistics import mean, median, quantiles
 from typing import Any
 
 from django.db.models import Count, Q, QuerySet
@@ -29,13 +30,9 @@ from organizer.documents.models import ApplicationDocument
 from organizer.jobs.models import EmploymentType, RemoteType, SalaryPeriod, Seniority
 from organizer.sources.models import Source
 
-from . import metrics
+from . import metrics, trends
 from .filters import FilterContext
-from .widgets import Bar, Links, Table, bars, percent, weeks_of, widget
-
-# Rates from fewer applications than this are shown, but marked as "few data", and the
-# insights panel ignores them: 1 answer out of 2 is not a "50% response rate".
-MIN_SAMPLE = 5
+from .widgets import MIN_SAMPLE, Bar, Links, Table, bars, percent, weeks_of, widget
 
 
 @dataclass(frozen=True)
@@ -47,6 +44,8 @@ class Row:
     responded: int
     interviewed: int
     url: str = ""
+    best_response: bool = False  # the clearly best response rate of its table
+    best_interview: bool = False
 
     @property
     def response_rate(self) -> float | None:
@@ -70,6 +69,42 @@ class Row:
 
 
 ROW_HEADERS = ("Group", "Sent", "Response rate", "Interview rate")
+NOT_SET = "Not set"  # the group of applications without a value: never "the best"
+
+
+def _best(rows: list[Row], rate: Callable[[Row], float | None]) -> Row | None:
+    """The row with the clearly highest rate: enough data, and no tie, and above 0%.
+    "Clearly" matters: highlighting one of two equal rows would invent a winner."""
+    values = [rate(row) or 0 for row in rows]
+    top = max(values, default=0)
+    if top == 0 or values.count(top) > 1:
+        return None
+    return rows[values.index(top)]
+
+
+def mark_best(rows: list[Row]) -> list[Row]:
+    """Mark the best response and interview rate of a table, so the template can make
+    them stand out. Only groups with enough data compete, and at least two of them."""
+    judged = [row for row in rows if not row.few and row.label != NOT_SET]
+    if len(judged) < 2:
+        return rows
+    best_response = _best(judged, lambda row: row.response_rate)
+    best_interview = _best(judged, lambda row: row.interview_rate)
+    return [
+        replace(row, best_response=row is best_response, best_interview=row is best_interview)
+        for row in rows
+    ]
+
+
+def section(title: str, rows: list[Row]) -> dict[str, Any]:
+    """One table of the performance template, with its best rows marked."""
+    marked = mark_best(rows)
+    return {
+        "title": title,
+        "rows": marked,
+        "best_response": any(row.best_response for row in marked),
+        "best_interview": any(row.best_interview for row in marked),
+    }
 
 
 def rows_by(
@@ -101,14 +136,14 @@ def rows_by(
         url = ""
         if links is not None and link_param and key not in (None, ""):
             url = links.group("sent", **{link_param: str(key)})
-        label = labels.get(key) or labels.get("", "Not set")
+        label = labels.get(key) or labels.get("", NOT_SET)
         rows.append(Row(label, values["n"], values["responded"], values["interviewed"], url))
     return rows
 
 
 def _performance(rows: list[Row], empty: str) -> dict[str, Any]:
     return {
-        "sections": [{"title": "", "rows": rows}] if rows else [],
+        "sections": [section("", rows)] if rows else [],
         "empty_text": empty,
         "min_sample": MIN_SAMPLE,
         "table": Table(ROW_HEADERS, [row.table_row() for row in rows]),
@@ -198,10 +233,10 @@ def profiles(ctx: FilterContext, links: Links) -> dict[str, Any]:
         ("Employment", "posting__employment_type", EmploymentType.choices, "employment_type"),
         ("Seniority", "posting__seniority", Seniority.choices, ""),
     ):
-        labels: dict[Any, str] = {**dict(choices), "": "Not set"}
+        labels: dict[Any, str] = {**dict(choices), "": NOT_SET}
         rows = rows_by(ctx, field, labels, link_param=param, links=links)
         if rows:
-            sections.append({"title": title, "rows": rows})
+            sections.append(section(title, rows))
             all_rows += [
                 Row(f"{title}: {r.label}", r.sent, r.responded, r.interviewed) for r in rows
             ]
@@ -267,11 +302,67 @@ def stage_durations(applications: QuerySet[Application]) -> dict[int, list[float
     return durations
 
 
+MIN_STAYS_FOR_RANGE = 4  # the "typical range" (middle half) needs a few stays to mean much
+
+
+def days_text(days: float) -> str:
+    return f"{days:.1f} d"
+
+
+@dataclass(frozen=True)
+class StageSpread:
+    """How long applications stayed in one stage: every stay, the median and the middle
+    half ("typical range"), as positions in % on the widget's shared days axis."""
+
+    label: str
+    days: list[float]
+    top: float  # the axis' right end, in days (the same for every stage)
+
+    def at(self, days: float) -> float:
+        return round(days / self.top * 100, 2)
+
+    @property
+    def median_days(self) -> float:
+        return median(self.days)
+
+    @property
+    def quartiles(self) -> tuple[float, float] | None:
+        """(25th, 75th percentile): half of the stays lie between them."""
+        if len(self.days) < MIN_STAYS_FOR_RANGE:
+            return None
+        first, _, third = quantiles(self.days, n=4, method="inclusive")
+        return first, third
+
+    @property
+    def dots(self) -> list[float]:
+        return [self.at(d) for d in self.days]
+
+    @property
+    def median_at(self) -> float:
+        return self.at(self.median_days)
+
+    @property
+    def band(self) -> tuple[float, float] | None:
+        """The typical range as (left, width) in %."""
+        if self.quartiles is None:
+            return None
+        first, third = self.quartiles
+        return self.at(first), round(self.at(third) - self.at(first), 2)
+
+    @property
+    def range_text(self) -> str:
+        if self.quartiles is None:
+            return ""
+        first, third = self.quartiles
+        return f"{first:.1f}\N{EN DASH}{third:.1f} d"
+
+
 @widget(
     "time_in_stage",
     "Time in stage",
-    "Average days an application stayed in a stage before it moved on.",
-    "bar_list.html",
+    "Days an application stayed in a stage before it moved on: every stay as a dot, the "
+    "median as a tick and the middle half of the stays as a band.",
+    "time_in_stage.html",
 )
 def time_in_stage(ctx: FilterContext, links: Links) -> dict[str, Any]:
     durations = stage_durations(ctx.sent())
@@ -282,17 +373,27 @@ def time_in_stage(ctx: FilterContext, links: Links) -> dict[str, Any]:
         .exclude(category__in=FINAL_CATEGORIES)
         .order_by("order", "pk")
     )
-    items = []
-    for stage in stages:
-        days = durations[stage.pk]
-        average = mean(days)
-        items.append((stage.name, average, f"{average:.1f} d", "", f"{len(days)} moves"))
+    longest = max((max(durations[s.pk]) for s in stages), default=0)
+    top, ticks = trends.nice_top(longest)
+    spreads = [StageSpread(s.name, sorted(durations[s.pk]), top) for s in stages]
     table = Table(
-        ("Stage", "Average days", "Moves"),
-        [(label, text, note) for label, _, text, _, note in items],
+        ("Stage", "Median days", "Middle half", "Shortest", "Longest", "Average", "Moves"),
+        [
+            (
+                s.label,
+                days_text(s.median_days),
+                s.range_text,
+                days_text(s.days[0]),
+                days_text(s.days[-1]),
+                days_text(mean(s.days)),
+                str(len(s.days)),
+            )
+            for s in spreads
+        ],
     )
     return {
-        "bars": bars(items),
+        "spreads": spreads,
+        "ticks": [(f"{tick:g}", round(tick / top * 100, 2)) for tick in ticks],
         "empty_text": "No stage changes yet for the applications of this period.",
         "table": table,
     }

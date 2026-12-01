@@ -8,6 +8,27 @@ minor release while the project is in early development (0.x).
 
 ## [Unreleased]
 
+### Added
+
+- Sparklines in the KPI tiles: each number over the last 12 periods of the same length
+  (the current period highlighted), with the values on hover and in the table view.
+- "Responses & interviews per week": a line chart of the employer answers and interview
+  invitations by the week they came in.
+
+### Changed
+
+- The funnel shows the conversion from step to step ("50% moved on, 1 of 2"), a faint
+  track for the part that dropped off, and marks the biggest drop once there is enough
+  data.
+- "Your numbers" is a dot plot: per field, the averages of all sent applications and of
+  the ones with an answer or an interview as dots on the field's own scale.
+- "Time in stage" is a dot/range plot: every stay as a dot, the middle half of the stays
+  as a band and the median as a tick, on one shared days axis (the median replaces the
+  average, which a single long stay can distort).
+- Performance tables (source, channel, document, job profile, your fields) mark the
+  clearly best response and interview rate ("best"), when at least two groups have
+  enough data and there is no tie; the other meters of that column fade a little.
+
 ## [0.5.0] - 2026-12-01
 
 Phase 4: custom fields and saved views.

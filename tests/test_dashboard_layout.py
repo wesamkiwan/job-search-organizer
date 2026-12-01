@@ -177,8 +177,8 @@ def test_export_a_widget_as_csv(admin_client: Client) -> None:
     today = timezone.localdate()
     assert f'filename="dashboard-funnel-{today:%Y-%m-%d}.csv"' in response["Content-Disposition"]
     rows = read_csv(response)
-    assert rows[0] == ["Step", "Applications", "Share of sent"]
-    assert rows[1] == ["Applications sent", "1", "100%"]
+    assert rows[0] == ["Step", "Applications", "Share of sent", "From the step before"]
+    assert rows[1] == ["Applications sent", "1", "100%", "—"]
 
 
 def test_csv_cells_cannot_become_formulas(admin_client: Client) -> None:
