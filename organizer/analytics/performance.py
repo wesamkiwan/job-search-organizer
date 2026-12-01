@@ -31,11 +31,7 @@ from organizer.sources.models import Source
 
 from . import metrics
 from .filters import FilterContext
-from .widgets import Bar, Links, Table, bars, percent, weeks_of, widget
-
-# Rates from fewer applications than this are shown, but marked as "few data", and the
-# insights panel ignores them: 1 answer out of 2 is not a "50% response rate".
-MIN_SAMPLE = 5
+from .widgets import MIN_SAMPLE, Bar, Links, Table, bars, percent, weeks_of, widget
 
 
 @dataclass(frozen=True)

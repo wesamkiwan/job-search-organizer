@@ -15,6 +15,12 @@ minor release while the project is in early development (0.x).
 - "Responses & interviews per week": a line chart of the employer answers and interview
   invitations by the week they came in.
 
+### Changed
+
+- The funnel shows the conversion from step to step ("50% moved on, 1 of 2"), a faint
+  track for the part that dropped off, and marks the biggest drop once there is enough
+  data.
+
 ## [0.5.0] - 2026-12-01
 
 Phase 4: custom fields and saved views.
