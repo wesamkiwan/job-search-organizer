@@ -8,13 +8,13 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import timedelta
 
-from django.db.models import F, Func, OrderBy, Prefetch, Q, QuerySet
-from django.db.models.functions import Coalesce, Lower
+from django.db.models import OrderBy, Prefetch, Q, QuerySet
 from django.utils import timezone
 
 from organizer.companies.models import Company
 from organizer.jobs.models import JobPosting, RemoteType, Tag
 
+from .columns import available_columns, sort_expression
 from .models import Application, PipelineStage, Priority
 
 
@@ -34,16 +34,8 @@ class Status:
     )
 
 
-# Sort keys the user can choose (the column headers) → the database expression.
-# A whitelist: a sort value from the URL is never passed to order_by() directly.
-SORT_FIELDS: dict[str, F | Func] = {
-    "title": Lower("posting__title"),
-    "company": Coalesce(Lower("posting__company__name"), Lower("posting__company_name_raw")),
-    "stage": F("stage__order"),
-    "applied": F("applied_on"),
-    "salary": F("salary_expectation"),
-    "updated": F("updated_at"),
-}
+# The sort keys are the column keys (columns.py): a whitelist, so a sort value from the
+# URL is never passed to order_by() directly. "-" in front means descending.
 DEFAULT_SORT = "-updated"
 
 
@@ -167,8 +159,8 @@ def _filter_status(applications: QuerySet[Application], status: str) -> QuerySet
 def _ordering(sort: str) -> tuple[OrderBy, str]:
     """Sort key → ORDER BY. A leading "-" means descending. Empty values always come last."""
     descending = sort.startswith("-")
-    expression = SORT_FIELDS.get(sort.removeprefix("-"))
-    if expression is None:  # unknown value from the URL: fall back to the default
+    expression = sort_expression(sort.removeprefix("-"), available_columns().values())
+    if expression is None:  # unknown or unsortable value from the URL: use the default
         return _ordering(DEFAULT_SORT)
     order = expression.desc(nulls_last=True) if descending else expression.asc(nulls_last=True)
     # "-pk" as a tie-breaker: rows with equal values keep a stable order between pages.

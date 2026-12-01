@@ -14,7 +14,15 @@ How the live filtering works (HTMX):
   Without JavaScript it is a normal GET form (press Enter), so it still works.
 {% endcomment %}
 
+{% load static %}
+
 {% block title %}Applications · Job Search Organizer{% endblock title %}
+
+{% block scripts %}
+  {# For dragging the rows of the "Columns" dialog into order. #}
+  <script src="{% static 'vendor/sortablejs/sortable.min.js' %}" defer></script>
+  <script src="{% static 'js/columns.js' %}" defer></script>
+{% endblock scripts %}
 
 {% block page_title %}Applications{% endblock page_title %}
 

@@ -1,0 +1,83 @@
+{% comment %}
+One cell of the application list. Context:
+  application, posting: the row
+  column:  a Column from columns.py (column.key says which one)
+  value:   for custom field columns, the DisplayValue to show (None if empty)
+Built-in columns are drawn here by key; custom fields share one generic branch.
+{% endcomment %}
+{% if column.is_custom %}
+  <td class="text-ink-muted {% if value.field_type == 'long_text' %}max-w-xs truncate{% endif %}">
+    {% if value is None %}
+      <span class="text-ink-subtle">—</span>
+    {% elif value.field_type == "url" %}
+      <a href="{{ value.value }}" target="_blank" rel="noopener noreferrer" class="text-accent hover:underline">Open</a>
+    {% elif value.field_type == "email" %}
+      <a href="mailto:{{ value.value }}" class="text-accent hover:underline">{{ value.text }}</a>
+    {% elif value.field_type == "date" %}
+      <span class="whitespace-nowrap">{{ value.value|date:user_settings.date_format|default:value.text }}</span>
+    {% elif value.field_type == "money" %}
+      <span class="whitespace-nowrap">{{ value.text }} {{ user_settings.default_currency }}</span>
+    {% else %}
+      {{ value.text }}
+    {% endif %}
+  </td>
+
+{% elif column.key == "title" %}
+  <td class="max-w-xs">
+    <a href="{{ application.get_absolute_url }}" class="font-medium text-ink hover:text-accent hover:underline">{{ posting.title }}</a>
+    {# .all uses the tags prefetched by the selector: no extra query per row. #}
+    {% if application.priority == "high" or application.tags.all %}
+      <div class="mt-1 flex flex-wrap gap-1">
+        {% if application.priority == "high" %}<c-badge tone="warning">High priority</c-badge>{% endif %}
+        {% for tag in application.tags.all %}<c-badge tone="{{ tag.color }}">{{ tag.name }}</c-badge>{% endfor %}
+      </div>
+    {% endif %}
+  </td>
+
+{% elif column.key == "company" %}
+  <td>{{ posting.company_display|default:"—" }}</td>
+
+{% elif column.key == "stage" %}
+  <td class="whitespace-nowrap"><c-badge tone="{{ application.stage.color }}" dot>{{ application.stage.name }}</c-badge></td>
+
+{% elif column.key == "applied" %}
+  <td class="whitespace-nowrap">
+    {% if application.applied_on %}{{ application.applied_on|date:user_settings.date_format }}{% else %}<span class="text-ink-subtle">Not yet</span>{% endif %}
+  </td>
+
+{% elif column.key == "salary" %}
+  {# Your salary expectation; below it, the range from the job ad (if the ad named one). #}
+  <td class="whitespace-nowrap">
+    {% if application.salary_expectation %}{{ application.salary_expectation_display }}{% else %}<span class="text-ink-subtle">—</span>{% endif %}
+    {% if posting.salary_display %}<div class="mt-0.5 text-xs text-ink-subtle">Ad: {{ posting.salary_display }}</div>{% endif %}
+  </td>
+
+{% elif column.key == "location" %}
+  <td class="text-ink-muted">
+    {{ posting.city|default:posting.location_text|default:"—" }}{% if posting.remote_type %} · {{ posting.get_remote_type_display }}{% endif %}
+  </td>
+
+{% elif column.key == "priority" %}
+  <td class="whitespace-nowrap text-ink-muted">{{ application.get_priority_display }}</td>
+
+{% elif column.key == "interest" %}
+  <td class="text-ink-muted">{% if application.interest %}{{ application.interest }}/5{% else %}<span class="text-ink-subtle">—</span>{% endif %}</td>
+
+{% elif column.key == "channel" %}
+  <td class="whitespace-nowrap text-ink-muted">{{ application.get_channel_display|default:"—" }}</td>
+
+{% elif column.key == "source" %}
+  <td class="whitespace-nowrap text-ink-muted">{{ posting.source.name }}</td>
+
+{% elif column.key == "employment" %}
+  <td class="whitespace-nowrap text-ink-muted">{{ posting.get_employment_type_display|default:"—" }}</td>
+
+{% elif column.key == "follow_up" %}
+  <td class="whitespace-nowrap text-ink-muted">{{ application.follow_up_on|date:user_settings.date_format|default:"—" }}</td>
+
+{% elif column.key == "created" %}
+  <td class="whitespace-nowrap text-ink-muted">{{ application.created_at|date:user_settings.date_format }}</td>
+
+{% elif column.key == "updated" %}
+  <td class="whitespace-nowrap text-ink-muted">{{ application.updated_at|date:user_settings.date_format }}</td>
+{% endif %}

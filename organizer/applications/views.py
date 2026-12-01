@@ -16,6 +16,7 @@ from organizer.documents.forms import SendDocumentForm
 from organizer.documents.selectors import sent_documents_for
 
 from . import services
+from .columns import Column, available_columns, resolve_columns
 from .forms import (
     ApplicationFilterForm,
     ApplicationForm,
@@ -47,11 +48,23 @@ def application_list_view(request: HttpRequest) -> HttpResponse:
     filters = form.filters()
     # Paginator splits the results into pages; get_page() copes with ?page=abc or 999.
     page = Paginator(application_list(filters), PAGE_SIZE).get_page(request.GET.get("page"))
+    # The columns come from the URL too (?cols=company&cols=cf:referral), like the filters.
+    available = available_columns()
+    columns = resolve_columns(request.GET.getlist("cols"), available)
 
     context = {
         "form": form,
         "filters": filters,
         "page": page,
+        "columns": columns,
+        # One entry per row: the application and, per column, a custom field's value
+        # ready to show (None for built-in columns, which the template draws itself).
+        "rows": [
+            (application, [(column, column.display(application)) for column in columns])
+            for application in page.object_list
+        ],
+        "column_picker": _column_picker(columns, available),
+        "cols_in_url": "cols" in request.GET,
         "has_any_application": Application.objects.exists(),
     }
     template = (
@@ -65,6 +78,14 @@ def application_list_view(request: HttpRequest) -> HttpResponse:
     # a bare fragment).
     patch_vary_headers(response, ("HX-Request",))
     return response
+
+
+def _column_picker(shown: list[Column], available: dict[str, Column]) -> list[tuple[Column, bool]]:
+    """(column, is shown) for the "Columns" dialog: the shown ones first, in their order,
+    then the others in the registry's order."""
+    shown_keys = [column.key for column in shown]
+    rest = [column for key, column in available.items() if key not in shown_keys]
+    return [(column, True) for column in shown] + [(column, False) for column in rest]
 
 
 # --- Kanban board ------------------------------------------------------------------------

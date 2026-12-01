@@ -18,11 +18,13 @@ Usage:
 Without a footer slot, a "Close" button is shown.
 tone="danger": a red warning icon next to the title, for delete / remove confirmations
 (use variant="danger-solid" for the confirm button in the footer).
+method="get": the form is sent as a GET request (e.g. choosing list columns, which go
+into the URL like filters); the default is POST.
 {% endcomment %}
-<c-vars id title action="" tone="" />
+<c-vars id title action="" tone="" method="post" />
 <dialog id="{{ id }}" aria-labelledby="{{ id }}-title"
         class="m-auto w-[calc(100%-2rem)] max-w-md rounded-lg border border-line bg-surface p-0 text-ink shadow-popover backdrop:bg-overlay">
-  <form {% if action %}method="post" action="{{ action }}"{% else %}method="dialog"{% endif %}>
+  <form {% if action %}method="{{ method }}" action="{{ action }}"{% else %}method="dialog"{% endif %}>
     <div class="flex gap-3 px-5 pt-5">
       {% if tone == "danger" %}
         <div class="grid size-9 shrink-0 place-items-center rounded-full bg-danger-soft text-danger">
