@@ -20,6 +20,8 @@ minor release while the project is in early development (0.x).
 - The funnel shows the conversion from step to step ("50% moved on, 1 of 2"), a faint
   track for the part that dropped off, and marks the biggest drop once there is enough
   data.
+- "Your numbers" is a dot plot: per field, the averages of all sent applications and of
+  the ones with an answer or an interview as dots on the field's own scale.
 
 ## [0.5.0] - 2026-12-01
 

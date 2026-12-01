@@ -124,23 +124,80 @@ def custom_fields(ctx: FilterContext, links: Links) -> dict[str, Any]:
 # --- measures --------------------------------------------------------------------------
 
 
+# The three averages of a measure, in a fixed order = fixed colour (slot 0 = neutral grey:
+# "all sent" is the reference the other two are compared with).
+MARKER_LABELS = ("All sent", "Got an answer", "Got an interview")
+MARKER_CLASSES = ("bg-ink-subtle", "bg-chart-1", "bg-chart-2")
+
+
+@dataclass(frozen=True)
+class Marker:
+    """One dot of the dot plot: an average and where it sits on the field's scale."""
+
+    slot: int  # 0, 1, 2: index into MARKER_LABELS / MARKER_CLASSES
+    text: str  # the average, formatted ("—" without values)
+    position: float | None  # 0..100 along the row; None = no value, no dot
+
+    @property
+    def label(self) -> str:
+        return MARKER_LABELS[self.slot]
+
+    @property
+    def classes(self) -> str:
+        return MARKER_CLASSES[self.slot]
+
+
 @dataclass(frozen=True)
 class Measure:
     title: str
     count: int  # sent applications that have a value
-    all_sent: str  # the averages, formatted ("—" without values)
-    responded: str
-    interviewed: str
+    markers: tuple[Marker, ...]  # always 3, in MARKER_LABELS order
+    low: str = ""  # the left end of the scale, formatted (smallest value, or 1/5)
+    high: str = ""  # the right end (largest value, or 5/5)
+
+    @property
+    def all_sent(self) -> str:
+        return self.markers[0].text
+
+    @property
+    def responded(self) -> str:
+        return self.markers[1].text
+
+    @property
+    def interviewed(self) -> str:
+        return self.markers[2].text
+
+    @property
+    def span(self) -> tuple[float, float] | None:
+        """The line that joins the leftmost and the rightmost dot: (left, width) in %."""
+        positions = [m.position for m in self.markers if m.position is not None]
+        if len(positions) < 2:
+            return None
+        return min(positions), round(max(positions) - min(positions), 2)
 
 
-def _average(definition: FieldDefinition, values: list[Any], currency: str) -> str:
-    if not values:
-        return "—"
-    average = mean(float(value) for value in values)
+def _format(definition: FieldDefinition, number: float, currency: str) -> str:
     if definition.field_type == FieldType.RATING:
-        return f"{average:.1f}/5"
-    text = display_text(definition, Decimal(str(round(average, 2))))
+        return f"{number:.1f}/5"
+    text = display_text(definition, Decimal(str(round(number, 2))))
     return f"{text} {currency}" if definition.field_type == FieldType.MONEY else text
+
+
+def _scale(definition: FieldDefinition, values: list[float]) -> tuple[float, float]:
+    """The row's scale: 1-5 for ratings, else from your smallest to your largest value.
+    Each field has its own unit, so each row has its own scale (written at both ends)."""
+    if definition.field_type == FieldType.RATING:
+        return 1.0, 5.0
+    return min(values), max(values)
+
+
+def _marker(slot: int, values: list[float], scale: tuple[float, float], text: str) -> Marker:
+    """The average of `values` as a dot on the scale (the middle if all values are equal)."""
+    if not values:
+        return Marker(slot, "—", None)
+    low, high = scale
+    position = 50.0 if high == low else (mean(values) - low) / (high - low) * 100
+    return Marker(slot, text, round(position, 2))
 
 
 def measures(ctx: FilterContext) -> list[Measure]:
@@ -150,18 +207,31 @@ def measures(ctx: FilterContext) -> list[Measure]:
     result = []
     for ref in measure_fields():
         values = [
-            (pk, stored)
+            (pk, float(stored))
             for pk, stored in ctx.sent().values_list("pk", ref.lookup)
             if isinstance(stored, int | float) and not isinstance(stored, bool)
         ]
         definition = ref.definition
+        if not values:
+            result.append(Measure(ref.title, 0, tuple(Marker(i, "—", None) for i in range(3))))
+            continue
+        scale = _scale(definition, [v for _, v in values])
+        groups = (
+            [v for _, v in values],
+            [v for pk, v in values if pk in responded],
+            [v for pk, v in values if pk in interviewed],
+        )
+        markers = tuple(
+            _marker(slot, group, scale, _format(definition, mean(group), currency) if group else "")
+            for slot, group in enumerate(groups)
+        )
         result.append(
             Measure(
                 ref.title,
                 len(values),
-                _average(definition, [v for _, v in values], currency),
-                _average(definition, [v for pk, v in values if pk in responded], currency),
-                _average(definition, [v for pk, v in values if pk in interviewed], currency),
+                markers,
+                _format(definition, scale[0], currency),
+                _format(definition, scale[1], currency),
             )
         )
     return result
@@ -170,8 +240,8 @@ def measures(ctx: FilterContext) -> list[Measure]:
 @widget(
     "custom_numbers",
     "Your numbers",
-    "Averages of your number, money and rating fields: all sent applications, and the "
-    "ones that got an answer or an interview.",
+    "Averages of your number, money and rating fields: all sent applications compared "
+    "with the ones that got an answer or an interview. Each row has its own scale.",
     "measures.html",
 )
 def custom_numbers(ctx: FilterContext, links: Links) -> dict[str, Any]:
