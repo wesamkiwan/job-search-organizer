@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% comment %}
+One job posting. Context:
+  posting:     the JobPosting (company, source and application loaded)
+  application: its Application, or None
+  duplicates:  other postings that look like the same job (selectors.find_duplicates)
+{% endcomment %}
+
+{% block title %}{{ posting.title }} · Job Search Organizer{% endblock title %}
+
+{% block page_title %}Job posting{% endblock page_title %}
+
+{% block content %}
+  {% load customfields %}
+  {% builtin_fields "posting" as pf %}
+
+  {# --- Header ---------------------------------------------------------------------- #}
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div class="min-w-0">
+      <p class="text-sm text-ink-muted">
+        {{ posting.company_display|default:"Unknown company" }}{% if posting.city %} · {{ posting.city }}{% endif %}{% if posting.remote_type %} · {{ posting.get_remote_type_display }}{% endif %}
+      </p>
+      <h2 class="mt-1 text-xl font-semibold tracking-tight">{{ posting.title }}</h2>
+      <div class="mt-2 flex flex-wrap items-center gap-1.5">
+        <c-badge tone="{{ posting.triage_tone }}" dot>{{ posting.get_triage_status_display }}</c-badge>
+        {% if duplicates %}<c-badge tone="warning">Possible duplicate</c-badge>{% endif %}
+        {% for tag in posting.tags.all %}<c-badge tone="{{ tag.color }}">{{ tag.name }}</c-badge>{% endfor %}
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      {% include "jobs/partials/posting_actions.html" %}
+      {% if posting.url %}
+        {# rel="noopener noreferrer": the opened site can't control this tab or see where you came from. #}
+        <c-button variant="secondary" href="{{ posting.url }}" target="_blank" rel="noopener noreferrer">Open job ad</c-button>
+      {% endif %}
+      <c-button variant="secondary" href="{% url 'jobs:edit' posting.pk %}">Edit</c-button>
+    </div>
+  </div>
+
+  <div class="mt-6 grid gap-6 lg:grid-cols-3">
+    {# --- Main column: the ad ------------------------------------------------------ #}
+    <div class="space-y-6 lg:col-span-2">
+      {% if duplicates %}
+        <c-card title="Possible duplicates" description="Same link, same job id, or same company, title and city. Nothing is merged: you decide.">
+          {% include "jobs/partials/duplicate_list.html" %}
+        </c-card>
+      {% endif %}
+
+      <c-card title="Job description">
+        {% if posting.description_text and not pf.description_text.is_hidden %}
+          <div class="text-sm whitespace-pre-line text-ink-muted">{{ posting.description_text }}</div>
+        {% else %}
+          <p class="text-sm text-ink-muted">No description saved.</p>
+        {% endif %}
+      </c-card>
+    </div>
+
+    {# --- Side column: application, details --------------------------------------- #}
+    <div class="space-y-6">
+      <c-card title="Application">
+        {% if application %}
+          <div class="flex items-center justify-between gap-2">
+            <c-badge tone="{{ application.stage.color }}" dot>{{ application.stage.name }}</c-badge>
+            <a href="{{ application.get_absolute_url }}" class="text-sm text-accent hover:underline">Open application</a>
+          </div>
+        {% else %}
+          <p class="text-sm text-ink-muted">No application for this job yet.</p>
+        {% endif %}
+      </c-card>
+
+      {# pf: the built-in posting fields with your settings (renamed, hidden). #}
+      <c-card title="Details">
+        <dl class="divide-y divide-line">
+          {% include "partials/detail_row.html" with label="Source"|renamed:pf.source value=posting.source.name %}
+          {% include "partials/detail_row.html" with label="Found" value=posting.found_at|date:user_settings.date_format %}
+          {% include "partials/detail_row.html" with label="Posted" value=posting.date_posted|date:user_settings.date_format %}
+          {% include "partials/detail_row.html" with label="Apply until" value=posting.valid_through|date:user_settings.date_format %}
+          {% include "partials/detail_row.html" with label="Location" value=posting.location_text %}
+          {% include "partials/detail_row.html" with label="Salary (ad)" hidden=pf.salary_min.is_hidden value=posting.salary_display %}
+          {% include "partials/detail_row.html" with label="Employment"|renamed:pf.employment_type hidden=pf.employment_type.is_hidden value=posting.get_employment_type_display %}
+          {% include "partials/detail_row.html" with label="Contract"|renamed:pf.contract_type hidden=pf.contract_type.is_hidden value=posting.get_contract_type_display %}
+          {% include "partials/detail_row.html" with label="Seniority"|renamed:pf.seniority hidden=pf.seniority.is_hidden value=posting.get_seniority_display %}
+          {% include "partials/detail_row.html" with label="Language of the ad" value=posting.get_posting_language_display %}
+          {% custom_values posting "posting" as values %}
+          {% include "customfields/partials/value_rows.html" %}
+        </dl>
+      </c-card>
+    </div>
+  </div>
+{% endblock content %}

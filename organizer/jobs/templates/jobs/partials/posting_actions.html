@@ -1,0 +1,27 @@
+{% comment %}
+Apply / Save / Ignore / Back to New for one posting (Save, Ignore and Back to New only
+where they change something). Not shown when the posting has an application: then its
+stage decides the status.
+  in_inbox: True in the inbox preview. The click is sent by HTMX together with the inbox's
+            query (hx-include), and the answer replaces the inbox list (hx-select) and
+            the tab counts (hx-select-oob). Elsewhere it is a normal form POST.
+Context: posting, application. The data-action names are used by the keyboard shortcuts.
+{% endcomment %}
+{% if not application %}
+  <c-button size="sm" href="{% url 'applications:create_for_posting' posting.pk %}" data-action="apply">Apply</c-button>
+  {% url "jobs:triage" posting.pk as triage_url %}
+  <form method="post" action="{{ triage_url }}" class="flex flex-wrap gap-2"
+        {% if in_inbox %}hx-post="{{ triage_url }}" hx-include="#inbox-query" hx-target="#inbox-results"
+        hx-select="#inbox-results" hx-select-oob="#inbox-tabs" hx-swap="outerHTML"{% endif %}>
+    {% csrf_token %}
+    {% if posting.triage_status != "saved" %}
+      <c-button size="sm" variant="secondary" type="submit" name="status" value="saved" data-action="save">Save</c-button>
+    {% endif %}
+    {% if posting.triage_status != "ignored" %}
+      <c-button size="sm" variant="secondary" type="submit" name="status" value="ignored" data-action="ignore">Ignore</c-button>
+    {% endif %}
+    {% if posting.triage_status != "new" %}
+      <c-button size="sm" variant="secondary" type="submit" name="status" value="new" data-action="new">Back to New</c-button>
+    {% endif %}
+  </form>
+{% endif %}

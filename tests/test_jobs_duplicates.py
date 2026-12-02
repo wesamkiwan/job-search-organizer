@@ -130,13 +130,13 @@ def test_unsaved_posting_after_refresh_identity() -> None:
 def test_admin_lists_possible_duplicates(admin_client: Client) -> None:
     first = JobPostingFactory.create(title="Backend <Dev>", url="https://acme.de/jobs/7")
     second = JobPostingFactory.create(url="https://acme.de/jobs/7?ref=x")
-    response = admin_client.get(second.get_absolute_url())
+    response = admin_client.get(reverse("admin:jobs_jobposting_change", args=[second.pk]))
     assertContains(response, f'<a href="{first.get_absolute_url()}">Backend &lt;Dev&gt;</a>')
 
 
 def test_admin_says_none_without_duplicates(admin_client: Client) -> None:
     posting = JobPostingFactory.create()
-    response = admin_client.get(posting.get_absolute_url())
+    response = admin_client.get(reverse("admin:jobs_jobposting_change", args=[posting.pk]))
     assertContains(response, '<div class="readonly">None</div>', html=True)
     # On the add page the posting has no id yet: nothing to compare.
     assert admin_client.get(reverse("admin:jobs_jobposting_add")).status_code == 200

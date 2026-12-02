@@ -4,6 +4,8 @@ Add or edit an application. Context:
   posting_form:     PostingForm (the job)
   application_form: ApplicationForm (the application; no stage field when editing)
   application:      the Application being edited, or None when adding
+  posting:          when posting_form is None: the existing job ("Apply" from the inbox),
+                    shown as a summary instead of the job fields
   company_names:    existing company names for the type-ahead suggestions
 Fields are rendered in a loop by partials/form_field.html; a form's wide_fields span both
 columns. novalidate: the server validates (and shows errors in our style), not the browser.
@@ -18,22 +20,32 @@ columns. novalidate: the server validates (and shows errors in our style), not t
     {% csrf_token %}
 
     {# Errors that belong to no single field, e.g. "minimum salary higher than maximum". #}
-    {% for error in posting_form.non_field_errors %}<c-alert tone="danger">{{ error }}</c-alert>{% endfor %}
+    {% if posting_form %}
+      {% for error in posting_form.non_field_errors %}<c-alert tone="danger">{{ error }}</c-alert>{% endfor %}
+    {% endif %}
     {% for error in application_form.non_field_errors %}<c-alert tone="danger">{{ error }}</c-alert>{% endfor %}
 
-    <c-card title="The job" description="What the job ad says. Only the title is required.">
-      <div class="grid gap-5 sm:grid-cols-2">
-        {% for field in posting_form %}
-          <div {% if field.name in posting_form.wide_fields %}class="sm:col-span-2"{% endif %}>
-            {% include "partials/form_field.html" %}
-          </div>
-        {% endfor %}
-      </div>
-      {# Suggestions while typing the company name (native HTML, no JavaScript). #}
-      <datalist id="company-names">
-        {% for name in company_names %}<option value="{{ name }}"></option>{% endfor %}
-      </datalist>
-    </c-card>
+    {% if not posting_form %}
+      <c-card title="The job">
+        <p class="text-sm text-ink-muted">{{ posting.company_display|default:"Unknown company" }}{% if posting.city %} · {{ posting.city }}{% endif %}</p>
+        <p class="mt-1 font-medium">{{ posting.title }}</p>
+        <a href="{% url 'jobs:edit' posting.pk %}" class="mt-2 inline-block text-sm text-accent hover:underline">Edit the job</a>
+      </c-card>
+    {% else %}
+      <c-card title="The job" description="What the job ad says. Only the title is required.">
+        <div class="grid gap-5 sm:grid-cols-2">
+          {% for field in posting_form %}
+            <div {% if field.name in posting_form.wide_fields %}class="sm:col-span-2"{% endif %}>
+              {% include "partials/form_field.html" %}
+            </div>
+          {% endfor %}
+        </div>
+        {# Suggestions while typing the company name (native HTML, no JavaScript). #}
+        <datalist id="company-names">
+          {% for name in company_names %}<option value="{{ name }}"></option>{% endfor %}
+        </datalist>
+      </c-card>
+    {% endif %}
 
     <c-card title="Your application" description="How and when you applied, and what you think of it.">
       <div class="grid gap-5 sm:grid-cols-2">
@@ -47,7 +59,7 @@ columns. novalidate: the server validates (and shows errors in our style), not t
 
     <div class="flex justify-end gap-2">
       <c-button variant="secondary"
-                href="{% if application %}{{ application.get_absolute_url }}{% else %}{% url 'applications:list' %}{% endif %}">
+                href="{% if application %}{{ application.get_absolute_url }}{% elif posting %}{{ posting.get_absolute_url }}{% else %}{% url 'applications:list' %}{% endif %}">
         Cancel
       </c-button>
       <c-button type="submit">{% if application %}Save changes{% else %}Add application{% endif %}</c-button>

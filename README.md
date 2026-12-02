@@ -26,6 +26,12 @@ exact documents sent, and improve the search with a dynamic analytics dashboard.
 - Application list with live search, filters (stage, status, priority, location, work
   mode), sorting and your salary expectation next to the advertised range
 - Kanban board: drag applications between stages (mouse or touch)
+- Inbox for job postings: new, saved and ignored postings with search and a source
+  filter, a preview beside the list, Save / Ignore / Apply with Undo, and keyboard
+  shortcuts (press `?` to see them)
+- Duplicate detection: the same ad written differently (tracking parameters, `www.`) or
+  found on another site (same company, title and city) is marked as a possible
+  duplicate; the same LinkedIn / StepStone / Indeed job id is saved only once per source
 - Companies and contacts (recruiters, hiring managers, referrals) with their own pages
 - Document library: CVs, cover letters and references with versions (PDF, Word, PNG,
   JPEG), duplicate detection, search inside the files, preview and private downloads

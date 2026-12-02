@@ -1,0 +1,45 @@
+{% comment %}
+The right-hand side of the inbox: one posting at a glance. Rendered inside inbox.html for
+the first posting, and alone (posting_preview view) when inbox.js selects another one.
+Context: posting, application, duplicates (as for the detail page).
+{% endcomment %}
+{% load customfields %}
+{% builtin_fields "posting" as pf %}
+<article aria-labelledby="preview-title" data-preview="{{ posting.pk }}">
+  <p class="text-sm text-ink-muted">
+    {{ posting.company_display|default:"Unknown company" }}{% if posting.city %} · {{ posting.city }}{% endif %}{% if posting.remote_type %} · {{ posting.get_remote_type_display }}{% endif %}
+  </p>
+  <h2 id="preview-title" class="mt-1 text-lg font-semibold tracking-tight">{{ posting.title }}</h2>
+  <div class="mt-2 flex flex-wrap items-center gap-1.5">
+    <c-badge tone="{{ posting.triage_tone }}" dot>{{ posting.get_triage_status_display }}</c-badge>
+    <c-badge>{{ posting.source.name }}</c-badge>
+    {% if posting.salary_display and not pf.salary_min.is_hidden %}<c-badge>{{ posting.salary_display }}</c-badge>{% endif %}
+    {% if application %}<c-badge tone="{{ application.stage.color }}" dot>Application: {{ application.stage.name }}</c-badge>{% endif %}
+  </div>
+
+  <div class="mt-4 flex flex-wrap items-center gap-2">
+    {% include "jobs/partials/posting_actions.html" with in_inbox=True %}
+    {% if posting.url %}
+      <c-button size="sm" variant="secondary" href="{{ posting.url }}" target="_blank" rel="noopener noreferrer" data-action="open-ad">Open job ad</c-button>
+    {% endif %}
+    <c-button size="sm" variant="secondary" href="{{ posting.get_absolute_url }}">Details</c-button>
+    <c-button size="sm" variant="secondary" href="{% url 'jobs:edit' posting.pk %}" data-action="edit">Edit</c-button>
+  </div>
+
+  {% if duplicates %}
+    <div class="mt-5 rounded-md border border-warning/40 bg-warning-soft p-3">
+      <p class="mb-2 flex items-center gap-1.5 text-sm font-medium text-warning">
+        <c-icon name="triangle-alert" />Possible duplicate
+      </p>
+      {% include "jobs/partials/duplicate_list.html" %}
+    </div>
+  {% endif %}
+
+  <div class="mt-5 border-t border-line pt-4">
+    {% if posting.description_text and not pf.description_text.is_hidden %}
+      <div class="text-sm whitespace-pre-line text-ink-muted">{{ posting.description_text }}</div>
+    {% else %}
+      <p class="text-sm text-ink-muted">No description saved.</p>
+    {% endif %}
+  </div>
+</article>

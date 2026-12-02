@@ -11,7 +11,9 @@ urlpatterns = [
     path("contacts/", include("organizer.companies.contact_urls")),
     path("documents/", include("organizer.documents.urls")),
     path("settings/fields/", include("organizer.customfields.urls")),
-    # Both at the root: analytics owns "/" (the dashboard), core owns /settings/ and /ui/.
+    # At the root: jobs owns /postings/ and /inbox/, analytics owns "/" (the dashboard),
+    # core owns /settings/ and /ui/.
+    path("", include("organizer.jobs.urls")),
     path("", include("organizer.analytics.urls")),
     path("", include("organizer.core.urls")),
 ]

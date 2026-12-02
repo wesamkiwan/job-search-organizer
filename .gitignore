@@ -32,3 +32,6 @@ static/css/dist/
 .idea/
 .DS_Store
 Thumbs.db
+
+# --- Browser testing (Playwright MCP screenshots, snapshots, logs) ---
+.playwright-mcp/

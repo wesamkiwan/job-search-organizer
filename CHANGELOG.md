@@ -10,6 +10,19 @@ minor release while the project is in early development (0.x).
 
 ### Added
 
+- Inbox (`/inbox/`, in the sidebar with the number of new postings): new, saved and
+  ignored postings in tabs, with search and a source filter. On wide screens the selected
+  posting is shown beside the list; rows with a possible duplicate are marked.
+- Save, Ignore and Back to New from the inbox and the posting's page, with Undo. A posting
+  that has an application keeps the status its stage gives it.
+- Keyboard shortcuts in the inbox: `j`/`k` next/previous, `s` save, `i` ignore,
+  `a` apply, `o` open the job ad, `e` edit, `u` undo, `/` search, `?` list of shortcuts.
+- Job postings have their own pages: add a posting without an application (it starts in
+  the inbox), edit it, and see its details, its application and its possible duplicates
+  with what happened to them.
+- "Apply" on a posting opens the application form for that job, without typing the job
+  again.
+
 - Duplicate detection groundwork for job postings: each posting stores its link without
   tracking parameters, the job's id at LinkedIn, StepStone or Indeed (read from the
   link), and a fingerprint of company, title and city (gender notes such as "(m/w/d)",
