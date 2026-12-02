@@ -138,3 +138,11 @@ def test_sidebar_shows_number_of_new_postings(admin_client: Client) -> None:
     JobPostingFactory.create_batch(3)
     response = admin_client.get(reverse("applications:list"))
     assertContains(response, '3<span class="sr-only"> new</span>')
+
+
+# The keys themselves are handled by static/js/inbox.js; the page lists them.
+def test_inbox_lists_the_keyboard_shortcuts(admin_client: Client) -> None:
+    response = admin_client.get(INBOX_URL)
+    assertContains(response, 'id="shortcut-help"')
+    assertContains(response, "Undo the last Save / Ignore")
+    assertContains(response, "data-inbox")  # inbox.js only reacts to keys on this page

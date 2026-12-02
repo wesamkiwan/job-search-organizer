@@ -9,7 +9,8 @@ The inbox: postings by triage status (tabs), with search and a source filter. Co
   page:        the postings of this page (each with has_duplicate)
   posting, application, duplicates: the posting shown on the right (the first one)
 On wide screens a click on a row shows the posting on the right (inbox.js); on narrow
-screens the row is a plain link to the posting's page.
+screens the row is a plain link to the posting's page. inbox.js also adds the keyboard
+shortcuts listed in the "Keyboard shortcuts" dialog (press ?).
 {% endcomment %}
 
 {% block title %}Inbox · Job Search Organizer{% endblock title %}
@@ -21,7 +22,8 @@ screens the row is a plain link to the posting's page.
 {% block page_title %}Inbox{% endblock page_title %}
 
 {% block content %}
-  <div class="flex flex-wrap items-center justify-between gap-4">
+  {# data-inbox: tells inbox.js that this is the inbox page (the shortcuts work only here). #}
+  <div data-inbox class="flex flex-wrap items-center justify-between gap-4">
     <nav id="inbox-tabs" aria-label="Inbox tabs" class="flex gap-1 rounded-md bg-surface-muted p-1">
       {% for value, label, count in tabs %}
         <a href="?status={{ value }}"
@@ -31,8 +33,23 @@ screens the row is a plain link to the posting's page.
         </a>
       {% endfor %}
     </nav>
-    <c-button href="{% url 'jobs:create' %}"><c-icon name="plus" />Add posting</c-button>
+    <div class="flex items-center gap-2">
+      {# Only useful with a keyboard and the preview, so only shown on wide screens. #}
+      <c-button variant="ghost" size="sm" class="hidden lg:inline-flex" @click="document.getElementById('shortcut-help').showModal()">
+        Shortcuts <kbd class="rounded-sm border border-line px-1 font-mono text-xs">?</kbd>
+      </c-button>
+      <c-button href="{% url 'jobs:create' %}"><c-icon name="plus" />Add posting</c-button>
+    </div>
   </div>
+
+  <c-modal id="shortcut-help" title="Keyboard shortcuts">
+    <dl class="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2 text-ink">
+      {% for keys, action in shortcuts %}
+        <dt class="flex gap-1">{% for key in keys %}<kbd class="min-w-6 rounded-sm border border-line-strong bg-canvas px-1.5 text-center font-mono text-xs">{{ key }}</kbd>{% endfor %}</dt>
+        <dd>{{ action }}</dd>
+      {% endfor %}
+    </dl>
+  </c-modal>
 
   {# The filters: a GET form. HTMX sends it while you type or choose, and swaps in only #}
   {# #inbox-results from the page that comes back (hx-select).                           #}

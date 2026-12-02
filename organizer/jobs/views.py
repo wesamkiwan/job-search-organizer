@@ -44,6 +44,22 @@ DONE_TEXT = {
 }
 
 
+# The "Keyboard shortcuts" dialog. The keys themselves are handled in static/js/inbox.js:
+# change both together.
+SHORTCUTS = (
+    (("j", "k"), "Next / previous posting"),
+    (("s",), "Save"),
+    (("i",), "Ignore"),
+    (("a",), "Apply (add an application)"),
+    (("o",), "Open the job ad"),
+    (("e",), "Edit the posting"),
+    (("u",), "Undo the last Save / Ignore"),
+    (("/",), "Search"),
+    (("?",), "Show this list"),
+    (("Esc",), "Close this list"),
+)
+
+
 def inbox(request: HttpRequest) -> HttpResponse:
     """New, saved and ignored postings: a list on the left, the selected one on the right.
 
@@ -170,6 +186,7 @@ def _render_inbox(
         # Sent back with every action, so the inbox can be shown again as it is now.
         "query": query.urlencode(),
         "toast": toast,
+        "shortcuts": SHORTCUTS,
         **(_posting_context(selected) if selected else {"posting": None}),
     }
     return render(request, "jobs/inbox.html", context)

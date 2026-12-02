@@ -249,7 +249,7 @@ def application_create(request: HttpRequest) -> HttpResponse:
 
 
 def application_create_for_posting(request: HttpRequest, posting_pk: int) -> HttpResponse:
-    """ "Apply" on a posting that already exists (from the inbox or the posting's page).
+    """Apply for a posting that already exists (from the inbox or the posting's page).
 
     Only the application form: the job is shown as a summary. A posting has at most one
     application, so when it already has one, that one is opened instead.
