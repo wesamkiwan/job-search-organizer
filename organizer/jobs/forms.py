@@ -88,6 +88,11 @@ class PostingForm(CustomFieldsFormMixin, forms.ModelForm):
         if "company_name" in self.cleaned_data:  # not when the company field is hidden
             posting.company = find_or_create_company(self.cleaned_data["company_name"])
             posting.company_name_raw = posting.company.name if posting.company else ""
+        # The page shows the imported HTML when there is some. Once you edit the text,
+        # your text wins: the old HTML would show the old version. (changed_data: the
+        # fields whose submitted value differs from the initial one.)
+        if "description_text" in self.changed_data:
+            posting.description_html = ""
         if commit:
             posting.save()
             self.save_m2m()

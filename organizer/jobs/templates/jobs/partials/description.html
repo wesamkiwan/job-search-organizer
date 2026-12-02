@@ -1,0 +1,12 @@
+{% comment %}
+A posting's description: the imported HTML (cleaned) if there is any, else the plain text.
+Used by the detail page and the inbox preview. Context: posting, pf (built-in field settings).
+{% endcomment %}
+{% load postings %}
+{% if pf.description_text.is_hidden or not posting.description_html and not posting.description_text %}
+  <p class="text-sm text-ink-muted">No description saved.</p>
+{% elif posting.description_html %}
+  <div class="job-description">{{ posting.description_html|clean_html }}</div>
+{% else %}
+  <div class="text-sm whitespace-pre-line text-ink-muted">{{ posting.description_text }}</div>
+{% endif %}
