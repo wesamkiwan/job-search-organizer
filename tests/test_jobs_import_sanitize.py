@@ -141,6 +141,42 @@ def test_editing_the_text_drops_the_imported_html(admin_client: Client) -> None:
 
 
 @pytest.mark.django_db
+def test_browser_line_breaks_do_not_count_as_an_edit(admin_client: Client) -> None:
+    # Browsers send a textarea's line breaks as \r\n; the stored text has \n.
+    posting = JobPostingFactory.create(
+        description_text="Line one\nLine two", description_html="<p>Line one</p><p>Line two</p>"
+    )
+    data = {
+        "title": posting.title,
+        "source": posting.source.pk,
+        "salary_currency": "EUR",
+        "salary_period": "year",
+        "description_text": "Line one\r\nLine two",
+    }
+    admin_client.post(reverse("jobs:edit", args=[posting.pk]), data)
+    posting.refresh_from_db()
+    assert posting.description_html == "<p>Line one</p><p>Line two</p>"
+
+
+@pytest.mark.django_db
+def test_hidden_description_field_keeps_the_html_when_editing(admin_client: Client) -> None:
+    BuiltinFieldSetting.objects.create(
+        entity="posting", field_name="description_text", is_hidden=True
+    )
+    posting = JobPostingFactory.create(description_html="<p>Kept</p>")
+    data = {
+        "title": "Renamed",
+        "source": posting.source.pk,
+        "salary_currency": "EUR",
+        "salary_period": "year",
+    }
+    admin_client.post(reverse("jobs:edit", args=[posting.pk]), data)
+    posting.refresh_from_db()
+    assert posting.title == "Renamed"
+    assert posting.description_html == "<p>Kept</p>"
+
+
+@pytest.mark.django_db
 def test_editing_other_fields_keeps_the_imported_html(admin_client: Client) -> None:
     posting = JobPostingFactory.create(description_text="Old", description_html="<p>Old</p>")
     data = {

@@ -70,7 +70,7 @@ class ImportResult:
     existing: JobPosting | None = None
 
 
-def prepare_import(url: str, *, fetch: Callable[[str], FetchedPage] = fetch_page) -> ImportResult:
+def prepare_import(url: str, *, fetch: Callable[[str], FetchedPage] | None = None) -> ImportResult:
     """Read a job ad from its link, for the "Add posting" form. Saves NOTHING.
 
     1. Is the link already saved (same job id, or same link without tracking)? Then the
@@ -79,8 +79,10 @@ def prepare_import(url: str, *, fetch: Callable[[str], FetchedPage] = fetch_page
     3. Download the page (fetch.py), read it (extract.py), clean the description
        (sanitize.py), and turn the result into form values.
 
-    fetch: tests pass a fake download function.
+    fetch: tests pass a fake download function. (Looked up when called, not as the default
+    value: defaults are evaluated once, so monkeypatching fetch_page wouldn't reach it.)
     """
+    fetch = fetch or fetch_page
     url = url.strip()
     canonical = canonicalize_url(url)
     host = (urlsplit(url).hostname or "").removeprefix("www.")

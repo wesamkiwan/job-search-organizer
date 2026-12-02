@@ -15,7 +15,7 @@ from django.views.decorators.http import require_POST
 from organizer.core.http import is_htmx
 
 from . import services
-from .forms import InboxFilterForm, PostingForm, TriageForm, company_names
+from .forms import ImportForm, InboxFilterForm, PostingForm, TriageForm, company_names
 from .models import JobPosting, TriageStatus
 from .selectors import INBOX_STATUSES, find_duplicates, inbox_counts, inbox_postings
 from .services import TriageError
@@ -124,13 +124,54 @@ def posting_detail(request: HttpRequest, pk: int) -> HttpResponse:
 
 
 def posting_create(request: HttpRequest) -> HttpResponse:
-    """Add a posting without an application: it starts as "New" (in the inbox)."""
-    form = PostingForm(request.POST or None)
+    """Add a posting without an application: it starts as "New" (in the inbox).
+
+    After "Import from link" (?import=1), the form starts filled in with what was read,
+    and the values the form doesn't show (cleaned HTML, dates, raw data) are added when
+    you save, provided the link in the form is still the imported one.
+    """
+    pending = _pending_import(request)
+    form = PostingForm(request.POST or None, initial=pending["initial"] if pending else None)
     if request.method == "POST" and form.is_valid():
-        posting = form.save()
+        posting = form.save(commit=False)
+        if pending and form.cleaned_data.get("url", pending["url"]) == pending["url"]:
+            keep_html = not form.description_changed()
+            services.apply_import_extras(posting, pending["extras"], keep_html=keep_html)
+        posting.save()
+        form.save_m2m()  # save(commit=False) leaves the many-to-many fields for later
+        request.session.pop(IMPORT_SESSION_KEY, None)
         messages.success(request, f"“{posting.title}” added.")
         return redirect(posting)
-    return _render_form(request, form, posting=None)
+    return _render_form(request, form, posting=None, pending=pending)
+
+
+# The import waits here (in the session) between "Import from link" and saving the form.
+IMPORT_SESSION_KEY = "posting_import"
+
+
+def posting_import(request: HttpRequest) -> HttpResponse:
+    """Paste a link: the page is read and "Add posting" opens filled in. Saves nothing.
+
+    The result goes into the SESSION (stored on the server, linked to your browser by a
+    cookie) rather than into hidden form fields: the description and the raw data can be
+    large, and the browser can't change what is kept on the server.
+    """
+    form = ImportForm(request.POST or None)
+    result = None
+    if request.method == "POST" and form.is_valid():
+        result = services.prepare_import(form.cleaned_data["url"])
+        if result.outcome != "duplicate":
+            request.session[IMPORT_SESSION_KEY] = {
+                "url": result.url,
+                "host": result.host,
+                "outcome": result.outcome,
+                "message": result.message,
+                "filled": result.filled,
+                "initial": result.initial,
+                "extras": result.extras,
+            }
+            return redirect(f"{reverse('jobs:create')}?import=1")
+    return render(request, "jobs/posting_import.html", {"form": form, "result": result})
 
 
 def posting_edit(request: HttpRequest, pk: int) -> HttpResponse:
@@ -209,8 +250,30 @@ def _posting_context(posting: JobPosting) -> dict[str, Any]:
     }
 
 
+def _pending_import(request: HttpRequest) -> dict[str, Any] | None:
+    """The import waiting in the session for the "Add posting" form, if any.
+
+    Opening "Add posting" normally (without ?import=1) forgets an old, unsaved import,
+    so it can't fill in a form you started fresh.
+    """
+    if request.method == "GET" and "import" not in request.GET:
+        request.session.pop(IMPORT_SESSION_KEY, None)
+        return None
+    pending: dict[str, Any] | None = request.session.get(IMPORT_SESSION_KEY)
+    return pending
+
+
 def _render_form(
-    request: HttpRequest, form: PostingForm, posting: JobPosting | None
+    request: HttpRequest,
+    form: PostingForm,
+    posting: JobPosting | None,
+    pending: dict[str, Any] | None = None,
 ) -> HttpResponse:
-    context = {"form": form, "posting": posting, "company_names": company_names()}
+    context = {
+        "form": form,
+        "posting": posting,
+        "company_names": company_names(),
+        "pending": pending,
+        "import_form": ImportForm() if posting is None and pending is None else None,
+    }
     return render(request, "jobs/posting_form.html", context)
