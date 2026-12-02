@@ -21,6 +21,7 @@ from organizer.customfields.models import SavedView
 from organizer.documents.forms import SendDocumentForm
 from organizer.documents.selectors import sent_documents_for
 from organizer.jobs.forms import PostingForm, company_names
+from organizer.jobs.models import JobPosting
 
 from . import saved_views, services
 from .columns import Column, available_columns, resolve_columns
@@ -247,6 +248,31 @@ def application_create(request: HttpRequest) -> HttpResponse:
     return _render_form(request, posting_form, application_form, application=None)
 
 
+def application_create_for_posting(request: HttpRequest, posting_pk: int) -> HttpResponse:
+    """ "Apply" on a posting that already exists (from the inbox or the posting's page).
+
+    Only the application form: the job is shown as a summary. A posting has at most one
+    application, so when it already has one, that one is opened instead.
+    """
+    posting = get_object_or_404(JobPosting.objects.select_related("company"), pk=posting_pk)
+    existing = Application.objects.filter(posting=posting).first()
+    if existing:
+        messages.info(request, "This job already has an application.")
+        return redirect(existing)
+
+    application_form = ApplicationForm(request.POST or None, prefix="application")
+    if request.method == "POST" and application_form.is_valid():
+        with transaction.atomic():
+            application = application_form.save(commit=False)
+            application.posting = posting
+            services.create_application(application)  # also sets the posting's status
+            application_form.save_m2m()
+        messages.success(request, f"Application for “{posting.title}” added.")
+        return redirect(application)
+
+    return _render_form(request, None, application_form, application=None, posting=posting)
+
+
 def application_edit(request: HttpRequest, pk: int) -> HttpResponse:
     application = get_object_or_404(_applications(), pk=pk)
     posting_form = PostingForm(request.POST or None, instance=application.posting, prefix="posting")
@@ -274,15 +300,18 @@ def _all_valid(*forms: BaseForm) -> bool:
 
 def _render_form(
     request: HttpRequest,
-    posting_form: PostingForm,
+    posting_form: PostingForm | None,
     application_form: ApplicationForm,
     application: Application | None,
+    posting: JobPosting | None = None,
 ) -> HttpResponse:
+    """posting_form None: the job already exists (`posting`) and is shown as a summary."""
     context = {
         "posting_form": posting_form,
         "application_form": application_form,
         "application": application,
-        "company_names": company_names(),
+        "posting": posting,
+        "company_names": company_names() if posting_form else [],
     }
     return render(request, "applications/application_form.html", context)
 

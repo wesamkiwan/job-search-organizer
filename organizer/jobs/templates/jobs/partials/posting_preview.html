@@ -18,7 +18,7 @@ Context: posting, application, duplicates (as for the detail page).
   </div>
 
   <div class="mt-4 flex flex-wrap items-center gap-2">
-    {% include "jobs/partials/triage_buttons.html" with in_inbox=True %}
+    {% include "jobs/partials/posting_actions.html" with in_inbox=True %}
     {% if posting.url %}
       <c-button size="sm" variant="secondary" href="{{ posting.url }}" target="_blank" rel="noopener noreferrer" data-action="open-ad">Open job ad</c-button>
     {% endif %}

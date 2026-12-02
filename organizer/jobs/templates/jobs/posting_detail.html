@@ -28,7 +28,7 @@ One job posting. Context:
       </div>
     </div>
     <div class="flex flex-wrap items-center gap-2">
-      {% include "jobs/partials/triage_buttons.html" %}
+      {% include "jobs/partials/posting_actions.html" %}
       {% if posting.url %}
         {# rel="noopener noreferrer": the opened site can't control this tab or see where you came from. #}
         <c-button variant="secondary" href="{{ posting.url }}" target="_blank" rel="noopener noreferrer">Open job ad</c-button>

@@ -13,6 +13,12 @@ urlpatterns = [
     path("views/<int:pk>/default/", views.view_default, name="view_default"),
     path("views/<int:pk>/delete/", views.view_delete, name="view_delete"),
     path("new/", views.application_create, name="create"),
+    # "Apply" on an existing posting: /applications/new/for-posting/12/
+    path(
+        "new/for-posting/<int:posting_pk>/",
+        views.application_create_for_posting,
+        name="create_for_posting",
+    ),
     # <int:pk> captures a number from the URL and passes it to the view as pk=...
     path("<int:pk>/", views.application_detail, name="detail"),
     path("<int:pk>/edit/", views.application_edit, name="edit"),
