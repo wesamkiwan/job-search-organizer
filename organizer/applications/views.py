@@ -19,6 +19,7 @@ from organizer.customfields.entities import Entity
 from organizer.customfields.models import SavedView
 from organizer.documents.forms import SendDocumentForm
 from organizer.documents.selectors import sent_documents_for
+from organizer.jobs.forms import PostingForm, company_names
 
 from . import saved_views, services
 from .columns import Column, available_columns, resolve_columns
@@ -27,10 +28,8 @@ from .forms import (
     ApplicationForm,
     CloseForm,
     EventForm,
-    PostingForm,
     SaveViewForm,
     StageChangeForm,
-    company_names,
 )
 from .models import Application, PipelineStage
 from .selectors import BOARD_CLOSED_DAYS, application_list, board_columns

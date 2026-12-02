@@ -212,7 +212,8 @@ def test_posting_admin_filter_by_status(admin_client: Client) -> None:
 def test_posting_admin_pages_load(admin_client: Client) -> None:
     posting = JobPostingFactory.create(tags=[TagFactory.create()])
     assert admin_client.get(reverse("admin:jobs_jobposting_add")).status_code == 200
-    assert admin_client.get(posting.get_absolute_url()).status_code == 200
+    change_url = reverse("admin:jobs_jobposting_change", args=[posting.pk])
+    assert admin_client.get(change_url).status_code == 200
 
 
 def test_tag_admin_shows_posting_count(admin_client: Client) -> None:

@@ -28,5 +28,7 @@ def find_duplicates(posting: JobPosting) -> QuerySet[JobPosting]:
     return (
         JobPosting.objects.filter(matches)
         .exclude(pk=posting.pk)  # not itself (exclude(pk=None) on a new posting: no-op)
-        .select_related("company", "source")
+        # application__stage: a reverse one-to-one can be JOINed too, so the page can
+        # say "you applied, stage Rejected" without one query per row.
+        .select_related("company", "source", "application__stage")
     )

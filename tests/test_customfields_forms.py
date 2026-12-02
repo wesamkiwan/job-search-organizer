@@ -8,7 +8,7 @@ from django.test import Client
 from django.urls import reverse
 from pytest_django.asserts import assertContains, assertNotContains, assertRedirects
 
-from organizer.applications.forms import ApplicationForm, PostingForm
+from organizer.applications.forms import ApplicationForm
 from organizer.applications.models import Application
 from organizer.companies.forms import CompanyForm, ContactForm
 from organizer.companies.models import Company
@@ -18,6 +18,7 @@ from organizer.customfields.services import BuiltinField
 from organizer.customfields.templatetags.customfields import renamed
 from organizer.customfields.types import FieldType
 from organizer.customfields.values import display_text
+from organizer.jobs.forms import PostingForm
 from tests.factories import (
     ApplicationFactory,
     CompanyFactory,

@@ -10,10 +10,10 @@ from django.utils import timezone
 from pytest_django.asserts import assertContains, assertNotContains, assertRedirects
 
 from organizer.applications import services
-from organizer.applications.forms import PostingForm
 from organizer.applications.models import Application, EventKind
 from organizer.companies.models import Company
 from organizer.companies.services import find_or_create_company
+from organizer.jobs.forms import PostingForm
 from organizer.jobs.models import JobPosting, TriageStatus
 from tests.factories import (
     ApplicationFactory,

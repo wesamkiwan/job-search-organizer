@@ -91,6 +91,16 @@ class TriageStatus(models.TextChoices):
     APPLIED = "applied", "Applied"  # an application exists
 
 
+# TextChoices members ARE strings (TriageStatus.NEW == "new"), so plain str keys work
+# for the value stored in the field.
+TRIAGE_TONES: dict[str, str] = {
+    TriageStatus.NEW: Tone.INFO,
+    TriageStatus.SAVED: Tone.ACCENT,
+    TriageStatus.IGNORED: Tone.NEUTRAL,
+    TriageStatus.APPLIED: Tone.SUCCESS,
+}
+
+
 # --- JobPosting --------------------------------------------------------------------------
 
 
@@ -304,5 +314,10 @@ class JobPosting(TimeStampedModel, CustomDataModel):
             return ""
         return f"{amount} {self.salary_currency} {self.get_salary_period_display()}"
 
+    @property
+    def triage_tone(self) -> str:
+        """The badge colour for the triage status (a tone of <c-badge>)."""
+        return TRIAGE_TONES[self.triage_status]
+
     def get_absolute_url(self) -> str:
-        return reverse("admin:jobs_jobposting_change", args=[self.pk])
+        return reverse("jobs:detail", args=[self.pk])
