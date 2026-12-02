@@ -46,7 +46,16 @@ class JobPostingAdmin(admin.ModelAdmin):
     # company and source are shown in every row: load them in the same query (JOIN).
     list_select_related = ("company", "source")
     autocomplete_fields = ("company", "tags")
-    readonly_fields = ("created_at", "updated_at")
+    # editable=False fields appear in the admin only when listed here (read-only).
+    readonly_fields = (
+        "canonical_url",
+        "external_id",
+        "fingerprint",
+        "description_html",
+        "raw_data",
+        "created_at",
+        "updated_at",
+    )
     fieldsets = (
         (None, {"fields": ("title", "company", "company_name_raw", "url", "source", "tags")}),
         ("Status", {"fields": ("triage_status", "found_at", "date_posted", "valid_through")}),
@@ -70,6 +79,18 @@ class JobPostingAdmin(admin.ModelAdmin):
         ("Salary", {"fields": ("salary_min", "salary_max", "salary_currency", "salary_period")}),
         ("Description", {"fields": ("description_text",)}),
         ("Custom fields", {"fields": ("custom_data",), "classes": ("collapse",)}),
+        (
+            "Duplicate detection",
+            {
+                "fields": ("canonical_url", "external_id", "fingerprint"),
+                "classes": ("collapse",),
+                "description": "Filled in automatically when the posting is saved.",
+            },
+        ),
+        (
+            "Imported data",
+            {"fields": ("description_html", "raw_data"), "classes": ("collapse",)},
+        ),
         ("History", {"fields": ("created_at", "updated_at"), "classes": ("collapse",)}),
     )
 

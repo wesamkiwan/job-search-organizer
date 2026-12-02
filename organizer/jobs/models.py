@@ -1,5 +1,7 @@
 """Job postings (the job ads you find) and the tags you put on them."""
 
+from typing import Any
+
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import F, Q
@@ -11,6 +13,8 @@ from organizer.companies.models import Company
 from organizer.core.fields import HttpsURLField
 from organizer.core.models import Currency, CustomDataModel, TimeStampedModel, Tone
 from organizer.sources.models import Source
+
+from .dedup import identify_posting, is_url_derived
 
 
 class Tag(TimeStampedModel):
@@ -93,9 +97,16 @@ class TriageStatus(models.TextChoices):
 class JobPosting(TimeStampedModel, CustomDataModel):
     """A job ad. It exists on its own, before (or without) an application.
 
-    Fields for automatic imports and duplicate detection (canonical_url, external_id,
-    fingerprint, raw_data, description_html) come with Phases 5 and 6.
+    canonical_url, external_id and fingerprint are filled in by save() from the link,
+    company, title and city; they let the app spot the same ad twice (jobs/dedup.py,
+    selectors.find_duplicates, docs/adr/0008).
     """
+
+    # Fields that save() computes, and the fields they are computed from.
+    IDENTITY_FIELDS = ("canonical_url", "external_id", "fingerprint")
+    IDENTITY_SOURCES = frozenset(
+        {"url", "title", "company", "company_name_raw", "city", "remote_type"}
+    )
 
     title = models.CharField(max_length=200)
     # The company may not be in your list yet (or is hidden behind an agency), so the
@@ -110,9 +121,13 @@ class JobPosting(TimeStampedModel, CustomDataModel):
         help_text="Used when the company isn't in your list (yet).",
     )
     url = HttpsURLField("link to the ad", max_length=2000, blank=True)
+    # The link without tracking parameters (CharField: it is computed, not typed in).
+    canonical_url = models.CharField(max_length=2000, blank=True, editable=False)
     # PROTECT: a source that postings point to can't be deleted (that would lose the
     # information where those postings came from). Disable it instead.
     source = models.ForeignKey(Source, on_delete=models.PROTECT, related_name="postings")
+    # The job's id at the site, e.g. "linkedin:4012345678". Unique per source (see Meta).
+    external_id = models.CharField(max_length=200, blank=True, editable=False)
 
     # Location
     location_text = models.CharField(
@@ -141,6 +156,14 @@ class JobPosting(TimeStampedModel, CustomDataModel):
     )
 
     description_text = models.TextField("description", blank=True)
+    # The description as the site formatted it (filled by the URL import, Phase 5 C).
+    # Only ever shown after cleaning: HTML from another site may contain scripts.
+    description_html = models.TextField("description (HTML)", blank=True, editable=False)
+    # Everything an import read from the site, unchanged, so the posting can be read
+    # again when the import code improves.
+    raw_data = models.JSONField("imported data", default=dict, blank=True, editable=False)
+    # SHA-256 of normalised company|title|city: "probably the same job".
+    fingerprint = models.CharField(max_length=64, blank=True, editable=False)
 
     # Dates. date_posted / valid_through come from the ad; found_at is when YOU found it.
     date_posted = models.DateField(null=True, blank=True)
@@ -161,6 +184,9 @@ class JobPosting(TimeStampedModel, CustomDataModel):
             # The inbox will ask "all NEW postings, newest first" all the time. An index is
             # like a book's index: the database jumps to the rows instead of reading all.
             models.Index(fields=("triage_status", "-found_at"), name="posting_status_found_idx"),
+            # Looking up duplicates asks "who else has this link / fingerprint?".
+            models.Index(fields=("canonical_url",), name="posting_canonical_url_idx"),
+            models.Index(fields=("fingerprint",), name="posting_fingerprint_idx"),
         )
         constraints = (
             # The database refuses a salary range like "70,000 to 50,000".
@@ -182,6 +208,39 @@ class JobPosting(TimeStampedModel, CustomDataModel):
         super().clean()
         if self.valid_through and self.date_posted and self.valid_through < self.date_posted:
             raise ValidationError({"valid_through": "Can't be before the posting date."})
+
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        """Recompute the duplicate signals, then save as usual.
+
+        save(update_fields=[...]) writes only the named columns. When one of them feeds
+        the signals (e.g. "url"), the signals are recomputed and written too; when none
+        does (e.g. only "triage_status"), nothing is recomputed.
+        """
+        update_fields = kwargs.get("update_fields")
+        if update_fields is None:
+            self.refresh_identity()
+        elif self.IDENTITY_SOURCES.intersection(update_fields):
+            self.refresh_identity()
+            kwargs["update_fields"] = {*update_fields, *self.IDENTITY_FIELDS}
+        super().save(*args, **kwargs)
+
+    def refresh_identity(self) -> None:
+        """Set canonical_url, external_id and fingerprint from the current values."""
+        identity = identify_posting(
+            url=self.url,
+            company=self.company_display,
+            title=self.title,
+            city=self.city,
+            remote=self.remote_type == RemoteType.REMOTE,
+        )
+        self.canonical_url = identity.canonical_url
+        self.fingerprint = identity.fingerprint
+        if identity.external_id:
+            self.external_id = identity.external_id
+        elif is_url_derived(self.external_id):
+            # The link changed to one without a job id: the old id no longer applies.
+            # (An id from elsewhere, e.g. an API adapter later, is kept.)
+            self.external_id = ""
 
     @property
     def company_display(self) -> str:

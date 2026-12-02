@@ -7,6 +7,7 @@ from django.test import Client
 from django.urls import reverse
 from pytest_django.asserts import assertContains, assertNotContains
 
+from organizer.jobs.dedup import fingerprint
 from organizer.jobs.models import JobPosting, Tag, TriageStatus
 from tests.factories import CompanyFactory, JobPostingFactory, SourceFactory, TagFactory
 
@@ -111,6 +112,80 @@ def test_valid_through_before_date_posted_is_invalid() -> None:
     with pytest.raises(ValidationError) as error:
         posting.full_clean()
     assert "valid_through" in error.value.message_dict  # the error is on that field
+
+
+# --- JobPosting: duplicate signals (filled in by save()) --------------------------------
+
+LINKEDIN_URL = "https://www.linkedin.com/jobs/view/4012345678/?trk=public_jobs"
+
+
+def test_save_fills_in_the_duplicate_signals() -> None:
+    posting = JobPostingFactory.create(
+        url=LINKEDIN_URL,
+        title="Python Developer (m/w/d)",
+        company=CompanyFactory.create(name="Acme GmbH"),
+        city="Hamburg",
+    )
+    posting.refresh_from_db()  # what is really in the database
+    assert posting.canonical_url == "https://linkedin.com/jobs/view/4012345678"
+    assert posting.external_id == "linkedin:4012345678"
+    assert posting.fingerprint == fingerprint("Acme", "Python Developer", "Hamburg")
+    assert posting.description_html == ""
+    assert posting.raw_data == {}
+
+
+# Without a linked company, the name from the ad is used for the fingerprint.
+def test_fingerprint_uses_company_name_from_the_ad() -> None:
+    posting = JobPostingFactory.create(company=None, company_name_raw="Acme", title="Dev", city="")
+    assert posting.fingerprint == fingerprint("Acme", "Dev", "")
+
+
+def test_remote_posting_without_city_gets_remote_fingerprint() -> None:
+    posting = JobPostingFactory.create(
+        company=None, company_name_raw="Acme", title="Dev", city="", remote_type="remote"
+    )
+    assert posting.fingerprint == fingerprint("Acme", "Dev", "", remote=True)
+
+
+def test_changing_the_link_updates_the_signals() -> None:
+    posting = JobPostingFactory.create(url=LINKEDIN_URL)
+    posting.url = "https://acme.de/careers/42?utm_source=newsletter"
+    posting.save()
+    posting.refresh_from_db()
+    assert posting.canonical_url == "https://acme.de/careers/42"
+    assert posting.external_id == ""  # the LinkedIn id no longer applies
+
+
+# An id that did not come from a link (e.g. an API adapter later) survives a link change.
+def test_external_id_from_elsewhere_is_kept() -> None:
+    posting = JobPostingFactory.create(url="")
+    JobPosting.objects.filter(pk=posting.pk).update(external_id="ba-123")
+    posting.refresh_from_db()
+    posting.url = "https://acme.de/careers/42"
+    posting.save()
+    posting.refresh_from_db()
+    assert posting.external_id == "ba-123"
+
+
+# save(update_fields=[...]): the signals are written when an input is among the fields...
+def test_update_fields_with_an_input_also_writes_the_signals() -> None:
+    posting = JobPostingFactory.create(url="")
+    posting.url = LINKEDIN_URL
+    posting.save(update_fields=["url"])
+    posting.refresh_from_db()
+    assert posting.external_id == "linkedin:4012345678"
+
+
+# ... and not recomputed at all when only other fields are saved.
+def test_update_fields_without_inputs_leaves_the_signals_alone() -> None:
+    posting = JobPostingFactory.create(url=LINKEDIN_URL)
+    JobPosting.objects.filter(pk=posting.pk).update(fingerprint="old")
+    posting.refresh_from_db()
+    posting.triage_status = TriageStatus.SAVED
+    posting.save(update_fields=["triage_status", "updated_at"])
+    posting.refresh_from_db()
+    assert posting.fingerprint == "old"
+    assert posting.triage_status == TriageStatus.SAVED
 
 
 # --- Admin -----------------------------------------------------------------------------
