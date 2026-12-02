@@ -45,8 +45,11 @@ def refuse(message: str) -> Callable[[str], FetchedPage]:
 
 
 def test_a_job_page_becomes_form_values() -> None:
-    url = "https://www.stepstone.de/stellenangebote--Python-Developer-Hamburg-Nordlicht--12345678-inline.html"
-    result = services.prepare_import(f"  {url}  ", fetch=serve(JOB_BOARD_HTML))
+    path = "/stellenangebote--Python-Developer-Hamburg-Nordlicht--12345678-inline.html"
+    result = services.prepare_import(
+        f"  https://www.stepstone.de{path}?suchbegriff=python  ", fetch=serve(JOB_BOARD_HTML)
+    )
+    url = f"https://stepstone.de{path}"  # the clean link: no www., no search terms
 
     assert result.outcome == "ready"
     assert result.host == "stepstone.de"
@@ -86,6 +89,17 @@ def test_a_job_page_becomes_form_values() -> None:
     assert raw["found_via"] == "json-ld"
     assert raw["json_ld"]["identifier"]["value"] == "12345678"
     assert "imported_at" in raw
+
+
+def test_a_search_page_link_imports_the_job_page_itself() -> None:
+    fake = serve(JOB_BOARD_HTML)
+    search = "https://de.indeed.com/jobs?q=data+engineer&l=&vjk=01d66ecab9a4a415"
+    result = services.prepare_import(search, fetch=fake)
+    job_page = "https://de.indeed.com/viewjob?jk=01d66ecab9a4a415"
+    assert fake.calls == [job_page]
+    assert result.url == job_page
+    assert result.initial["url"] == job_page
+    assert result.host == "de.indeed.com"
 
 
 def test_an_existing_company_is_recognised() -> None:
@@ -141,7 +155,9 @@ def test_linkedin_is_never_downloaded() -> None:
     assert result.outcome == "not_fetched"
     assert fake.calls == []
     assert "LinkedIn pages aren't downloaded" in result.message
-    assert result.initial == {"url": url, "source": Source.objects.get(name="LinkedIn").pk}
+    linkedin = Source.objects.get(name="LinkedIn")
+    clean = "https://linkedin.com/jobs/view/4012345678"
+    assert result.initial == {"url": clean, "source": linkedin.pk}
 
 
 def test_a_download_error_keeps_link_and_source() -> None:

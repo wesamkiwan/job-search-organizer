@@ -88,6 +88,11 @@ def prepare_import(url: str, *, fetch: Callable[[str], FetchedPage] | None = Non
     host = (urlsplit(url).hostname or "").removeprefix("www.")
     if existing := _already_saved(canonical.url, canonical.external_id):
         return ImportResult("duplicate", url, host, existing=existing)
+    # A known job site with a job id: use the job's own page. A search page with the job
+    # in a side panel (Indeed ?vjk=..., LinkedIn ?currentJobId=...) would only give the
+    # list of results, and the clean link is the better one to keep anyway.
+    if canonical.external_id:
+        url = canonical.url
 
     source = guess_source(host)
     result = ImportResult("not_fetched", url, host, initial={"url": url})
