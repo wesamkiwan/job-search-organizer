@@ -15,6 +15,7 @@ from django.views.decorators.http import require_POST
 
 from organizer.core.csv import csv_response
 from organizer.core.forms import form_errors_to_messages
+from organizer.core.http import is_htmx
 from organizer.customfields.entities import Entity
 from organizer.customfields.models import SavedView
 from organizer.documents.forms import SendDocumentForm
@@ -36,11 +37,6 @@ from .selectors import BOARD_CLOSED_DAYS, application_list, board_columns
 from .services import ApplicationError
 
 PAGE_SIZE = 25
-
-
-def is_htmx(request: HttpRequest) -> bool:
-    """True when HTMX sent the request (it adds the header HX-Request: true)."""
-    return request.headers.get("HX-Request") == "true"
 
 
 def application_list_view(request: HttpRequest) -> HttpResponse:

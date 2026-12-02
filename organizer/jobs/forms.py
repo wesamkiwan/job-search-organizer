@@ -124,3 +124,15 @@ class InboxFilterForm(forms.Form):
             "search": data.get("q", ""),
             "source_id": source.pk if source else None,
         }
+
+
+class TriageForm(forms.Form):
+    """One Save / Ignore / Back-to-new click (a POST from the inbox or the detail page).
+
+    query: the inbox's query string (tab, search, source, page), so the inbox can be shown
+    again exactly as it was. undo: this click is the "Undo" of the previous one.
+    """
+
+    status = forms.ChoiceField(choices=TriageStatus.choices)
+    query = forms.CharField(required=False, max_length=500)
+    undo = forms.BooleanField(required=False)
