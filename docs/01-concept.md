@@ -35,8 +35,9 @@ Constraints:
 
 1. **Discover.** Job postings arrive in the **Inbox** from any channel (see
    [Job sources](04-job-sources.md)).
-2. **Triage.** For each posting: *Ignore*, *Save for later*, or *Apply*. Duplicates
-   across channels are merged automatically.
+2. **Triage.** For each posting: *Ignore*, *Save for later*, or *Apply*. Possible
+   duplicates across channels are marked, and you decide what to do with them (see
+   [ADR 0008](adr/0008-posting-duplicate-detection.md)); nothing is merged automatically.
 3. **Track.** An application links a posting to the exact document versions sent, a
    status timeline, contacts, interviews, tasks/follow-ups and notes.
 4. **Analyze.** The dashboard shows how the search is going and what works best
