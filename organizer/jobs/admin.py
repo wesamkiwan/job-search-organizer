@@ -1,8 +1,11 @@
 from django.contrib import admin
 from django.db.models import Count, QuerySet
 from django.http import HttpRequest
+from django.utils.html import format_html, format_html_join
+from django.utils.safestring import SafeString
 
 from .models import JobPosting, Tag
+from .selectors import find_duplicates
 
 
 @admin.register(Tag)
@@ -48,6 +51,7 @@ class JobPostingAdmin(admin.ModelAdmin):
     autocomplete_fields = ("company", "tags")
     # editable=False fields appear in the admin only when listed here (read-only).
     readonly_fields = (
+        "possible_duplicates",
         "canonical_url",
         "external_id",
         "fingerprint",
@@ -82,7 +86,7 @@ class JobPostingAdmin(admin.ModelAdmin):
         (
             "Duplicate detection",
             {
-                "fields": ("canonical_url", "external_id", "fingerprint"),
+                "fields": ("possible_duplicates", "canonical_url", "external_id", "fingerprint"),
                 "classes": ("collapse",),
                 "description": "Filled in automatically when the posting is saved.",
             },
@@ -97,3 +101,19 @@ class JobPostingAdmin(admin.ModelAdmin):
     @admin.display(description="company", ordering="company__name")
     def company_display(self, obj: JobPosting) -> str:
         return obj.company_display
+
+    @admin.display(description="possible duplicates")
+    def possible_duplicates(self, obj: JobPosting) -> SafeString | str:
+        # format_html escapes the values (a title could contain "<script>"), then marks
+        # the result as safe HTML, so the admin shows links instead of escaped tags.
+        if not obj.pk or not (duplicates := list(find_duplicates(obj))):
+            return "None"
+        rows = format_html_join(
+            "",
+            '<li><a href="{}">{}</a> ({}, {})</li>',
+            (
+                (other.get_absolute_url(), other.title, other.company_display, other.source)
+                for other in duplicates
+            ),
+        )
+        return format_html("<ul>{}</ul>", rows)

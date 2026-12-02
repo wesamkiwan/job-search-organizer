@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from django.core.exceptions import ValidationError
+from django.core.exceptions import NON_FIELD_ERRORS, ValidationError
 from django.db import models
 from django.db.models import F, Q
 from django.db.models.functions import Lower
@@ -14,7 +14,7 @@ from organizer.core.fields import HttpsURLField
 from organizer.core.models import Currency, CustomDataModel, TimeStampedModel, Tone
 from organizer.sources.models import Source
 
-from .dedup import identify_posting, is_url_derived
+from .dedup import canonicalize_url, identify_posting, is_url_derived
 
 
 class Tag(TimeStampedModel):
@@ -197,6 +197,15 @@ class JobPosting(TimeStampedModel, CustomDataModel):
                 name="posting_salary_min_lte_max",
                 violation_error_message="The minimum salary can't be higher than the maximum.",
             ),
+            # The same job id from the same source only once. condition= makes it a
+            # "partial" unique index: rows without an id ("") are not checked at all,
+            # otherwise there could be only one posting without an id per source.
+            models.UniqueConstraint(
+                fields=("source", "external_id"),
+                condition=~Q(external_id=""),
+                name="posting_source_external_id_unique",
+                violation_error_message="This job (same id, same source) is already saved.",
+            ),
         )
 
     def __str__(self) -> str:
@@ -204,10 +213,35 @@ class JobPosting(TimeStampedModel, CustomDataModel):
 
     def clean(self) -> None:
         # clean() = extra validation across several fields. Forms and the admin call it
-        # (through full_clean()) before saving; we attach the error to one field.
+        # (through full_clean()) before saving. Errors are collected in a dict: the key
+        # is the field the message belongs to, NON_FIELD_ERRORS means "the whole form".
         super().clean()
+        errors: dict[str, str] = {}
         if self.valid_through and self.date_posted and self.valid_through < self.date_posted:
-            raise ValidationError({"valid_through": "Can't be before the posting date."})
+            errors["valid_through"] = "Can't be before the posting date."
+        if same_job := self._same_job_id():
+            # Not on the "url" field: a form may hide that field, and Django refuses an
+            # error for a field the form doesn't have.
+            errors[NON_FIELD_ERRORS] = (
+                f"This job is already saved: “{same_job.title}” (the link has the same "
+                f"job id, from the same source)."
+            )
+        if errors:
+            raise ValidationError(errors)
+
+    def _same_job_id(self) -> "JobPosting | None":
+        """Another posting with the job id this one will get on save(), from the same source.
+
+        The database refuses that row anyway (the unique constraint), but only with an
+        IntegrityError (an error page). Forms don't check it themselves either: they skip
+        constraints on fields they don't show, and external_id is never shown.
+        """
+        external_id = self._new_external_id()
+        if not (external_id and self.source_id):
+            return None
+        # exclude(pk=None) on a new posting excludes nothing.
+        others = JobPosting.objects.filter(source_id=self.source_id, external_id=external_id)
+        return others.exclude(pk=self.pk).first()
 
     def save(self, *args: Any, **kwargs: Any) -> None:
         """Recompute the duplicate signals, then save as usual.
@@ -235,12 +269,16 @@ class JobPosting(TimeStampedModel, CustomDataModel):
         )
         self.canonical_url = identity.canonical_url
         self.fingerprint = identity.fingerprint
-        if identity.external_id:
-            self.external_id = identity.external_id
-        elif is_url_derived(self.external_id):
-            # The link changed to one without a job id: the old id no longer applies.
-            # (An id from elsewhere, e.g. an API adapter later, is kept.)
-            self.external_id = ""
+        self.external_id = self._new_external_id()
+
+    def _new_external_id(self) -> str:
+        """The id read from the link; else the current id, unless it came from an old link.
+
+        An id from elsewhere (e.g. an API adapter later) is kept when the link has none.
+        """
+        if from_link := canonicalize_url(self.url).external_id:
+            return from_link
+        return "" if is_url_derived(self.external_id) else self.external_id
 
     @property
     def company_display(self) -> str:
