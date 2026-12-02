@@ -14,7 +14,7 @@ Add or edit a job posting (without an application). Context:
   {% if posting %}
     {% include "partials/simple_form_page.html" with card_title="The job" submit_label="Save changes" cancel_url=posting.get_absolute_url %}
   {% else %}
-    {% url "applications:list" as list_url %}
+    {% url "jobs:inbox" as list_url %}
     {% include "partials/simple_form_page.html" with card_title="The job" submit_label="Add posting" cancel_url=list_url %}
   {% endif %}
   {# Suggestions while typing the company name (native HTML, no JavaScript). #}

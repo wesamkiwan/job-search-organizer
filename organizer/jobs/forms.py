@@ -11,7 +11,8 @@ from organizer.customfields.entities import Entity
 from organizer.customfields.forms import CustomFieldsFormMixin
 from organizer.sources.models import Source
 
-from .models import JobPosting
+from .models import JobPosting, TriageStatus
+from .selectors import INBOX_STATUSES
 
 
 class PostingForm(CustomFieldsFormMixin, forms.ModelForm):
@@ -96,3 +97,30 @@ class PostingForm(CustomFieldsFormMixin, forms.ModelForm):
 def company_names() -> list[str]:
     """All company names, for the type-ahead suggestions (<datalist>) of company_name."""
     return list(Company.objects.order_by("name").values_list("name", flat=True))
+
+
+class InboxFilterForm(forms.Form):
+    """The inbox's tab, search box and source filter (all from the query string).
+
+    Invalid values (?status=nonsense, ?source=999) are simply ignored: values() falls back
+    to the defaults instead of showing an error, as for a broken bookmark.
+    """
+
+    status = forms.ChoiceField(
+        choices=[(status.value, status.label) for status in INBOX_STATUSES], required=False
+    )
+    q = forms.CharField(max_length=100, required=False)
+    source = forms.ModelChoiceField(
+        queryset=Source.objects.all(), required=False, empty_label="All sources"
+    )
+
+    def values(self) -> dict[str, Any]:
+        """{"status": ..., "search": ..., "source_id": ...} for selectors.inbox_postings()."""
+        self.is_valid()  # fills cleaned_data with every field that IS valid
+        data = self.cleaned_data
+        source = data.get("source")
+        return {
+            "status": data.get("status") or TriageStatus.NEW,
+            "search": data.get("q", ""),
+            "source_id": source.pk if source else None,
+        }

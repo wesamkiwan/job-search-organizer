@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% load static %}
+{% comment %}
+The inbox: postings by triage status (tabs), with search and a source filter. Context:
+  form:        InboxFilterForm (q, source; status is kept in a hidden field)
+  status:      the open tab ("new", "saved", "ignored")
+  tabs:        (status, label, count) for each tab
+  is_filtered: a search or source filter is active
+  page:        the postings of this page (each with has_duplicate)
+  posting, application, duplicates: the posting shown on the right (the first one)
+On wide screens a click on a row shows the posting on the right (inbox.js); on narrow
+screens the row is a plain link to the posting's page.
+{% endcomment %}
+
+{% block title %}Inbox · Job Search Organizer{% endblock title %}
+
+{% block scripts %}
+  <script src="{% static 'js/inbox.js' %}" defer></script>
+{% endblock scripts %}
+
+{% block page_title %}Inbox{% endblock page_title %}
+
+{% block content %}
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <nav aria-label="Inbox tabs" class="flex gap-1 rounded-md bg-surface-muted p-1">
+      {% for value, label, count in tabs %}
+        <a href="?status={{ value }}"
+           {% if value == status %}aria-current="page"{% endif %}
+           class="flex items-center gap-1.5 rounded-sm px-3 py-1 text-sm text-ink-muted hover:text-ink aria-[current=page]:bg-surface aria-[current=page]:font-medium aria-[current=page]:text-ink aria-[current=page]:shadow-sm">
+          {{ label }}<span class="text-xs tabular-nums text-ink-subtle">{{ count }}</span>
+        </a>
+      {% endfor %}
+    </nav>
+    <c-button href="{% url 'jobs:create' %}"><c-icon name="plus" />Add posting</c-button>
+  </div>
+
+  {# The filters: a GET form. HTMX sends it while you type or choose, and swaps in only #}
+  {# #inbox-results from the page that comes back (hx-select).                           #}
+  <form method="get" role="search" class="mt-4 flex flex-wrap items-center gap-2"
+        hx-get="{% url 'jobs:inbox' %}" hx-trigger="input delay:300ms from:#id_q, change from:#id_source, submit"
+        hx-target="#inbox-results" hx-select="#inbox-results" hx-swap="outerHTML"
+        hx-push-url="true" hx-sync="this:replace">
+    <input type="hidden" name="status" value="{{ status }}">
+    <div class="relative w-full sm:w-72">
+      <label for="id_q" class="sr-only">Search postings</label>
+      <c-icon name="search" class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-subtle" />
+      <input id="id_q" name="q" type="search" value="{{ form.q.value|default_if_none:'' }}" placeholder="Search title, company, city"
+             autocomplete="off" maxlength="100"
+             class="block h-9 w-full rounded-md border border-line-input bg-surface pr-3 pl-9 text-sm text-ink placeholder:text-ink-subtle focus-visible:border-accent focus-visible:outline-1 focus-visible:outline-offset-0">
+    </div>
+    <div class="w-44"><c-select label="Source" name="source" :options="form.source.field.choices" value="{{ form.source.value|default_if_none:'' }}" hide_label /></div>
+  </form>
+
+  <div id="inbox-results" class="mt-4" aria-live="polite">
+    {% if page.object_list %}
+      <div class="grid items-start gap-6 lg:grid-cols-5">
+        <div class="lg:col-span-2">
+          <p class="mb-2 text-sm text-ink-muted">{{ page.paginator.count }} posting{{ page.paginator.count|pluralize }}</p>
+          <c-card flush>
+            <ul class="divide-y divide-line" data-inbox-list>
+              {% for item in page.object_list %}
+                <li>
+                  <a href="{{ item.get_absolute_url }}"
+                     data-inbox-row data-preview-url="{% url 'jobs:preview' item.pk %}"
+                     {% if forloop.first %}aria-current="true"{% endif %}
+                     class="block px-4 py-3 hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent aria-[current=true]:bg-accent-soft">
+                    <div class="flex items-baseline justify-between gap-3">
+                      <span class="truncate text-sm font-medium text-ink">{{ item.title }}</span>
+                      <time datetime="{{ item.found_at|date:'c' }}" class="shrink-0 text-xs text-ink-subtle">{{ item.found_at|date:user_settings.date_format }}</time>
+                    </div>
+                    <p class="mt-0.5 truncate text-xs text-ink-muted">
+                      {{ item.company_display|default:"Unknown company" }}{% if item.city %} · {{ item.city }}{% endif %} · {{ item.source.name }}
+                    </p>
+                    {% if item.has_duplicate %}<c-badge tone="warning" class="mt-1.5">Possible duplicate</c-badge>{% endif %}
+                  </a>
+                </li>
+              {% endfor %}
+            </ul>
+          </c-card>
+
+          {% if page.has_other_pages %}
+            <nav aria-label="Pages" class="mt-4 flex items-center justify-between text-sm">
+              <span class="text-ink-muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+              <div class="flex gap-2">
+                {% if page.has_previous %}
+                  {% querystring page=page.previous_page_number as previous_url %}
+                  <c-button variant="secondary" size="sm" href="{{ previous_url }}"><c-icon name="chevron-left" />Previous</c-button>
+                {% endif %}
+                {% if page.has_next %}
+                  {% querystring page=page.next_page_number as next_url %}
+                  <c-button variant="secondary" size="sm" href="{{ next_url }}">Next<c-icon name="chevron-right" /></c-button>
+                {% endif %}
+              </div>
+            </nav>
+          {% endif %}
+        </div>
+
+        {# Only on wide screens. Sticky: stays in view while the list scrolls. #}
+        <aside id="inbox-preview" aria-label="Selected posting"
+               class="hidden rounded-lg border border-line bg-surface p-5 lg:sticky lg:top-4 lg:col-span-3 lg:block lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
+          {% include "jobs/partials/posting_preview.html" %}
+        </aside>
+      </div>
+    {% elif is_filtered %}
+      <c-empty-state icon="search" title="No postings match" description="Try a different search or source.">
+        <c-button variant="secondary" href="?status={{ status }}">Clear filters</c-button>
+      </c-empty-state>
+    {% elif status == "new" %}
+      <c-empty-state icon="inbox" title="Nothing new"
+                     description="New postings land here: the ones you add, and later the ones from imports and job alerts.">
+        <c-button href="{% url 'jobs:create' %}"><c-icon name="plus" />Add posting</c-button>
+      </c-empty-state>
+    {% elif status == "saved" %}
+      <c-empty-state icon="inbox" title="Nothing saved" description="Postings you save for later appear here." />
+    {% else %}
+      <c-empty-state icon="inbox" title="Nothing ignored" description="Postings you ignore appear here, in case you change your mind." />
+    {% endif %}
+  </div>
+{% endblock content %}

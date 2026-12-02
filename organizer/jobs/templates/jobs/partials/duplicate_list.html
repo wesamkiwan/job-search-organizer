@@ -1,0 +1,21 @@
+{% comment %}
+The possible duplicates of a posting, each with what happened to it (its application's
+stage, or its triage status). Expects `duplicates` (selectors.find_duplicates).
+{% endcomment %}
+<ul class="divide-y divide-line">
+  {% for other in duplicates %}
+    <li class="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
+      <div class="min-w-0">
+        <a href="{{ other.get_absolute_url }}" class="text-sm font-medium hover:text-accent hover:underline">{{ other.title }}</a>
+        <p class="text-xs text-ink-subtle">
+          {{ other.company_display|default:"Unknown company" }} · {{ other.source.name }} · found {{ other.found_at|date:user_settings.date_format }}
+        </p>
+      </div>
+      {% if other.application %}
+        <c-badge tone="{{ other.application.stage.color }}" dot>Application: {{ other.application.stage.name }}</c-badge>
+      {% else %}
+        <c-badge tone="{{ other.triage_tone }}">{{ other.get_triage_status_display }}</c-badge>
+      {% endif %}
+    </li>
+  {% endfor %}
+</ul>

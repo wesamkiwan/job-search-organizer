@@ -10,6 +10,7 @@
 <nav aria-label="Main" class="flex flex-1 flex-col overflow-y-auto px-3 py-4">
   <ul class="space-y-0.5">
     <li>{% include "partials/nav_item.html" with label="Dashboard" icon="layout-dashboard" url_name="analytics:dashboard" section="analytics" %}</li>
+    <li>{% include "partials/nav_item.html" with label="Inbox" icon="inbox" url_name="jobs:inbox" section="jobs" count=inbox_new_count %}</li>
     <li>{% include "partials/nav_item.html" with label="Applications" icon="briefcase-business" url_name="applications:list" section="applications" %}</li>
     <li>{% include "partials/nav_item.html" with label="Companies" icon="building-2" url_name="companies:list" section="companies" %}</li>
     <li>{% include "partials/nav_item.html" with label="Contacts" icon="users" url_name="contacts:list" section="contacts" %}</li>

@@ -41,23 +41,7 @@ One job posting. Context:
     <div class="space-y-6 lg:col-span-2">
       {% if duplicates %}
         <c-card title="Possible duplicates" description="Same link, same job id, or same company, title and city. Nothing is merged: you decide.">
-          <ul class="divide-y divide-line">
-            {% for other in duplicates %}
-              <li class="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
-                <div class="min-w-0">
-                  <a href="{{ other.get_absolute_url }}" class="text-sm font-medium hover:text-accent hover:underline">{{ other.title }}</a>
-                  <p class="text-xs text-ink-subtle">
-                    {{ other.company_display|default:"Unknown company" }} · {{ other.source.name }} · found {{ other.found_at|date:user_settings.date_format }}
-                  </p>
-                </div>
-                {% if other.application %}
-                  <c-badge tone="{{ other.application.stage.color }}" dot>Application: {{ other.application.stage.name }}</c-badge>
-                {% else %}
-                  <c-badge tone="{{ other.triage_tone }}">{{ other.get_triage_status_display }}</c-badge>
-                {% endif %}
-              </li>
-            {% endfor %}
-          </ul>
+          {% include "jobs/partials/duplicate_list.html" %}
         </c-card>
       {% endif %}
 
