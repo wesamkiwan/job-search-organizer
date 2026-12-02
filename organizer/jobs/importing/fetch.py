@@ -135,8 +135,7 @@ def _read(response: httpx.Response) -> FetchedPage:
     status = response.status_code
     if status in (401, 403, 429):
         raise FetchError(
-            f"The site refused the download (error {status}). Many job sites block apps: "
-            "fill in the form yourself."
+            f"The site refused the download (error {status}): many job sites block apps."
         )
     if status in (404, 410):
         raise FetchError(f"The page wasn't found (error {status}). The ad may be offline.")
