@@ -15,7 +15,7 @@ exact documents sent, and improve the search with a dynamic analytics dashboard.
 > versions, and a record of exactly which version was sent with which application.
 > Phase 3, the analytics dashboard, is complete too (v0.4.0), and so is Phase 4 (v0.5.0):
 > custom fields, configurable list columns, saved views and CSV export.
-> Next up: richer dashboard visuals, then Phase 5 (capturing job postings).
+> v0.6.0 added richer dashboard visuals. Next up: Phase 5 (capturing job postings).
 
 ## Features
 
@@ -31,9 +31,10 @@ exact documents sent, and improve the search with a dynamic analytics dashboard.
   JPEG), duplicate detection, search inside the files, preview and private downloads
 - Which version was sent where: record the documents sent with each application, and
   see for every version which applications it was used in
-- Analytics dashboard (the start page): KPI tiles with trends, a weekly goal, funnel,
-  applications per week, outcomes, performance by source, channel, job profile and
-  document version, rejections, time in stage, activity calendar, salaries and
+- Analytics dashboard (the start page): KPI tiles with trends and sparklines, a weekly
+  goal, a step-by-step funnel, applications per week, responses and interviews per
+  week, outcomes, performance by source, channel, job profile and document version
+  (with the best group marked), rejections, time in stage, activity calendar, salaries and
   rule-based insights; filters, drill-down to the applications behind every number,
   table view and CSV export, and a layout you can rearrange
 - Custom fields for applications, job postings, companies and contacts (11 types, from
@@ -47,7 +48,6 @@ exact documents sent, and improve the search with a dynamic analytics dashboard.
   light and dark mode, responsive layout, demo data command
 
 **Planned** (see the [roadmap](docs/06-roadmap.md))
-- Richer dashboard charts (sparklines, trends over time, a step-by-step funnel)
 - Import from URLs, a bookmarklet, job APIs and alert emails
 
 ## Tech stack
