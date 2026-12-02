@@ -8,6 +8,22 @@ minor release while the project is in early development (0.x).
 
 ## [Unreleased]
 
+### Added
+
+- Duplicate detection groundwork for job postings: each posting stores its link without
+  tracking parameters, the job's id at LinkedIn, StepStone or Indeed (read from the
+  link), and a fingerprint of company, title and city (gender notes such as "(m/w/d)",
+  legal forms and spelling variants ignored). Filled in automatically on save and for
+  existing postings by a data migration.
+- The same job id from the same source can be saved only once; the form says which
+  posting already has it.
+- The admin's posting page lists possible duplicates (same link, same fingerprint or same
+  job id).
+- `manage.py refresh_posting_identity` recomputes the duplicate signals after the rules
+  improved.
+- Postings can hold the description as HTML and the raw imported data (used by the URL
+  import that comes next).
+
 ## [0.6.0] - 2026-12-02
 
 Dashboard visuals.

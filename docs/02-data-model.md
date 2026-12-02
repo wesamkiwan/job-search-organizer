@@ -39,8 +39,8 @@ A posting exists before (and independently of) an application.
 |---|---|
 | title | |
 | company (FK, nullable), company_name_raw | raw name kept until matched to a Company |
-| url, canonical_url | |
-| source (FK), external_id | id at the source, if any |
+| url, canonical_url | canonical_url: the link without tracking parameters, computed on save |
+| source (FK), external_id | id at the source, if any (e.g. `linkedin:4012345678`); unique per source when set |
 | location_text, city, postal_code, country | country defaults to DE |
 | remote_type | on-site / hybrid / remote |
 | distance_km | optional, from the user's home location |
@@ -52,7 +52,7 @@ A posting exists before (and independently of) an application.
 | description_html, description_text | full text always stored |
 | date_posted, valid_through, found_at | |
 | triage_status | new / saved / ignored / applied |
-| fingerprint | normalized hash for detecting duplicates across sources |
+| fingerprint | SHA-256 of normalized company + title + city (`remote` without a city), computed on save |
 | raw_data (JSON) | original payload from the source, for re-parsing |
 | tags (M2M Tag) | |
 

@@ -38,8 +38,9 @@ Configured in the UI:
 1. **Normalize:** dates to ISO; salaries to amount/currency/period; locations to city
    and postal code; remote type detected from the text (`remote`, `Homeoffice`, `hybrid`…).
 2. **Deduplicate:** canonical URL, source + `external_id`, then a fingerprint of the
-   normalized company + title + city. Duplicates update the existing posting and record
-   the additional source.
+   normalized company + title + city (see [ADR 0008](adr/0008-posting-duplicate-detection.md)).
+   The same job id from the same source is refused; other matches are shown as
+   *possible duplicates* for the user to decide. Nothing is merged automatically.
 3. **Filter:** excluded keywords, minimum salary, and other profile rules. Filtered
    postings are hidden rather than deleted, so the filters can be tuned.
 4. **Store:** `raw_data` is kept so postings can be re-parsed when an adapter improves.
