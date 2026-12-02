@@ -2,10 +2,12 @@
 find_duplicates, the admin box and the data migration that fills in old postings."""
 
 import importlib
+from io import StringIO
 
 import pytest
 from django.apps import apps
 from django.core.exceptions import NON_FIELD_ERRORS, ValidationError
+from django.core.management import call_command
 from django.db import IntegrityError
 from django.test import Client
 from django.urls import reverse
@@ -185,3 +187,38 @@ def test_migration_gives_a_job_id_only_once_per_source() -> None:
     assert older.external_id == "linkedin:4012345678"
     assert newer.external_id == ""
     assert newer.canonical_url == older.canonical_url  # still found as a duplicate
+
+
+# --- manage.py refresh_posting_identity --------------------------------------------------
+
+
+def run_refresh() -> str:
+    out = StringIO()  # catches what the command prints
+    call_command("refresh_posting_identity", stdout=out)
+    return out.getvalue()
+
+
+def test_refresh_command_recomputes_changed_signals() -> None:
+    posting = JobPostingFactory.create(url=LINKEDIN_URL)
+    JobPostingFactory.create()  # already up to date: not counted
+    JobPosting.objects.filter(pk=posting.pk).update(canonical_url="", fingerprint="old")
+    output = run_refresh()
+    posting.refresh_from_db()
+    assert posting.canonical_url == "https://linkedin.com/jobs/view/4012345678"
+    assert posting.fingerprint != "old"
+    assert "Updated 1 posting(s)." in output
+    assert "left without a job id" not in output
+
+
+def test_refresh_command_gives_a_job_id_only_once_per_source() -> None:
+    source = SourceFactory.create(name="LinkedIn")
+    older = JobPostingFactory.create(source=source, url="", found_at="2026-01-01T10:00:00Z")
+    newer = JobPostingFactory.create(source=source, url="", found_at="2026-02-01T10:00:00Z")
+    JobPosting.objects.update(url=LINKEDIN_URL)  # as if the rules had just learned this link
+    output = run_refresh()
+    older.refresh_from_db()
+    newer.refresh_from_db()
+    assert older.external_id == "linkedin:4012345678"
+    assert newer.external_id == ""
+    assert "Updated 2 posting(s)." in output
+    assert "1 posting(s) left without a job id" in output
