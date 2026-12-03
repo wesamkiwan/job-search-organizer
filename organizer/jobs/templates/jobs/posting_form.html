@@ -4,6 +4,8 @@ Add or edit a job posting (without an application). Context:
   form:          PostingForm
   posting:       the JobPosting being edited, or None when adding
   company_names: existing company names for the type-ahead suggestions
+  pending:       the import that filled in this form (views.posting_import), or None
+  import_form:   ImportForm for the "Import from link" box (only when adding, no import)
 {% endcomment %}
 
 {% block title %}{% if posting %}Edit {{ posting.title }}{% else %}Add posting{% endif %} · Job Search Organizer{% endblock title %}
@@ -11,6 +13,25 @@ Add or edit a job posting (without an application). Context:
 {% block page_title %}{% if posting %}Edit posting{% else %}Add posting{% endif %}{% endblock page_title %}
 
 {% block content %}
+  {% if pending %}
+    <div class="mb-6 max-w-3xl">
+      {% if pending.outcome == "ready" %}
+        <c-alert tone="success">
+          Read from <strong>{{ pending.host }}</strong>: {{ pending.filled }} field{{ pending.filled|pluralize }} filled in.
+          Please check them before saving.
+        </c-alert>
+      {% else %}
+        <c-alert tone="warning">{{ pending.message }}</c-alert>
+      {% endif %}
+    </div>
+  {% elif import_form %}
+    <div class="mb-6 max-w-3xl">
+      <c-card title="Import from link" description="Paste the link to a job ad to fill in the form below.">
+        {% include "jobs/partials/import_box.html" %}
+      </c-card>
+    </div>
+  {% endif %}
+
   {% if posting %}
     {% include "partials/simple_form_page.html" with card_title="The job" submit_label="Save changes" cancel_url=posting.get_absolute_url %}
   {% else %}

@@ -38,6 +38,7 @@ shortcuts listed in the "Keyboard shortcuts" dialog (press ?).
       <c-button variant="ghost" size="sm" class="hidden lg:inline-flex" @click="document.getElementById('shortcut-help').showModal()">
         Shortcuts <kbd class="rounded-sm border border-line px-1 font-mono text-xs">?</kbd>
       </c-button>
+      <c-button variant="secondary" href="{% url 'jobs:import' %}"><c-icon name="link" />Import from link</c-button>
       <c-button href="{% url 'jobs:create' %}"><c-icon name="plus" />Add posting</c-button>
     </div>
   </div>

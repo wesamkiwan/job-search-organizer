@@ -88,10 +88,37 @@ class PostingForm(CustomFieldsFormMixin, forms.ModelForm):
         if "company_name" in self.cleaned_data:  # not when the company field is hidden
             posting.company = find_or_create_company(self.cleaned_data["company_name"])
             posting.company_name_raw = posting.company.name if posting.company else ""
+        # The page shows the imported HTML when there is some. Once you edit the text,
+        # your text wins: the old HTML would show the old version.
+        if self.description_changed():
+            posting.description_html = ""
         if commit:
             posting.save()
             self.save_m2m()
         return posting
+
+    def description_changed(self) -> bool:
+        """Did you change the description text (not just its spaces or line breaks)?
+
+        Not simply changed_data: browsers send a <textarea>'s line breaks as "\\r\\n", so
+        text that came in with "\\n" would always count as changed.
+        """
+        name = "description_text"
+        if name not in self.fields or name not in self.changed_data:
+            return False
+        before = self.get_initial_for_field(self.fields[name], name) or ""
+        return str(before).split() != str(self.cleaned_data.get(name, "")).split()
+
+
+class ImportForm(forms.Form):
+    """The link to import on "Import from link"."""
+
+    url = forms.URLField(
+        label="Link to the job ad",
+        max_length=2000,
+        assume_scheme="https",  # "stepstone.de/..." becomes "https://stepstone.de/..."
+        widget=forms.URLInput(attrs={"placeholder": "https://", "autofocus": True}),
+    )
 
 
 def company_names() -> list[str]:

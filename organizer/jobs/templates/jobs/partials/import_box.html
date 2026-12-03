@@ -1,0 +1,27 @@
+{% comment %}
+The "Import from link" form: one link field and a button. Used on the import page and at
+the top of "Add posting". Context: import_form (ImportForm).
+
+Reading a page can take a few seconds, so the button says "Reading…" and can't be clicked
+twice (Alpine: busy becomes true on submit).
+{% endcomment %}
+<form method="post" action="{% url 'jobs:import' %}" novalidate x-data="{ busy: false }" @submit="busy = true">
+  {% csrf_token %}
+  <div class="flex flex-col gap-2 sm:flex-row sm:items-start">
+    <div class="min-w-0 flex-1">
+      {% with field=import_form.url %}
+        <label for="{{ field.id_for_label }}" class="sr-only">{{ field.label }}</label>
+        <input type="url" name="{{ field.html_name }}" id="{{ field.id_for_label }}" value="{{ field.value|default:'' }}"
+               placeholder="Paste the link to a job ad: https://…" required {% if autofocus %}autofocus{% endif %}
+               {% if field.errors %}aria-invalid="true" aria-describedby="{{ field.id_for_label }}-error"{% endif %}
+               class="h-9 w-full rounded-md border border-line-strong bg-surface px-3 text-sm placeholder:text-ink-subtle focus:border-accent focus:outline-none aria-[invalid=true]:border-danger">
+        {% for error in field.errors %}
+          <p id="{{ field.id_for_label }}-error" class="mt-1 text-sm text-danger">{{ error }}</p>
+        {% endfor %}
+      {% endwith %}
+    </div>
+    <c-button type="submit" x-bind:disabled="busy">
+      <c-icon name="link" /><span x-text="busy ? 'Reading…' : 'Read the ad'">Read the ad</span>
+    </c-button>
+  </div>
+</form>

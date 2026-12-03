@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% comment %}
+"Import from link": paste the link to a job ad, the app reads that one page and opens
+"Add posting" filled in. Context:
+  form:   ImportForm (named import_form for the shared partial)
+  result: services.ImportResult after a POST that found a duplicate, else None
+{% endcomment %}
+
+{% block title %}Import from link · Job Search Organizer{% endblock title %}
+
+{% block page_title %}Import from link{% endblock page_title %}
+
+{% block content %}
+  <div class="max-w-3xl space-y-6">
+    {% if result.outcome == "duplicate" %}
+      <c-alert tone="warning">
+        You already have this job:
+        <a href="{{ result.existing.get_absolute_url }}" class="font-medium underline">{{ result.existing.title }}</a>
+        ({{ result.existing.get_triage_status_display }}, found {{ result.existing.found_at|date:user_settings.date_format }}).
+      </c-alert>
+    {% endif %}
+
+    <c-card title="Read a job ad" description="The app downloads that one page and fills in the form for you. Nothing is saved until you check it and click “Add posting”.">
+      {% include "jobs/partials/import_box.html" with import_form=form autofocus=True %}
+      <ul class="mt-4 list-disc space-y-1 pl-5 text-sm text-ink-muted">
+        <li>Works best with job boards and company career pages that describe the job for Google Jobs.</li>
+        <li>LinkedIn pages aren't downloaded (LinkedIn doesn't allow it): the link is filled in and you add the rest.</li>
+        <li>Some sites block apps. Then the link is filled in and you add the rest yourself.</li>
+      </ul>
+    </c-card>
+
+    <p class="text-sm text-ink-muted">
+      No link? <a href="{% url 'jobs:create' %}" class="text-accent hover:underline">Fill in the form yourself</a>.
+    </p>
+  </div>
+{% endblock content %}

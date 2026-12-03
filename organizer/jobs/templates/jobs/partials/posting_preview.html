@@ -36,10 +36,6 @@ Context: posting, application, duplicates (as for the detail page).
   {% endif %}
 
   <div class="mt-5 border-t border-line pt-4">
-    {% if posting.description_text and not pf.description_text.is_hidden %}
-      <div class="text-sm whitespace-pre-line text-ink-muted">{{ posting.description_text }}</div>
-    {% else %}
-      <p class="text-sm text-ink-muted">No description saved.</p>
-    {% endif %}
+    {% include "jobs/partials/description.html" %}
   </div>
 </article>
