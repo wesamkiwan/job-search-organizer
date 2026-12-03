@@ -190,3 +190,31 @@ def test_editing_other_fields_keeps_the_imported_html(admin_client: Client) -> N
     posting.refresh_from_db()
     assert posting.title == "New title"
     assert posting.description_html == "<p>Old</p>"
+
+
+# --- Empty gaps (found with a real careers page) -------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("html", "expected"),
+    [
+        # the real page: an "empty" bold paragraph, an empty div and two line breaks
+        (
+            "<p>Intro</p><p><strong><br></strong></p><div></div><br><br><h3>Tasks</h3>",
+            "<p>Intro</p><h3>Tasks</h3>",
+        ),
+        ("<p>One</p><p>&nbsp;</p><p>Two</p>", "<p>One</p><p>Two</p>"),
+        ("<p>Text<br></p>", "<p>Text</p>"),
+        ("One<br><br><br><br>Two", "One<br><br>Two"),  # one empty line stays
+        ("One<br>Two", "One<br>Two"),
+        ("<p>a<b> </b>b</p>", "<p>a b</p>"),  # the words don't grow together
+    ],
+)
+def test_empty_gaps_are_removed(html: str, expected: str) -> None:
+    assert sanitize_html(html) == expected
+    assert sanitize_html(expected) == expected  # cleaning again changes nothing
+
+
+def test_deeply_nested_empty_tags_stop_after_a_few_rounds() -> None:
+    html = "<div>" * 20 + "</div>" * 20 + "<p>Text</p>"
+    assert "<p>Text</p>" in sanitize_html(html)

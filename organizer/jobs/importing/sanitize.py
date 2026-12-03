@@ -9,6 +9,7 @@ everything else. A block-list ("remove <script>") always misses some trick; an a
 can't. nh3 does the work: Python bindings for ammonia, a well-tested Rust library.
 """
 
+import re
 from html.parser import HTMLParser
 
 import nh3
@@ -38,14 +39,42 @@ def sanitize_html(html: str) -> str:
     """
     if not html.strip():
         return ""
-    return nh3.clean(
+    cleaned = nh3.clean(
         html,
         tags=set(ALLOWED_TAGS),
         attributes={tag: set(names) for tag, names in ALLOWED_ATTRIBUTES.items()},
         url_schemes=set(ALLOWED_URL_SCHEMES),
         link_rel="noopener noreferrer nofollow",
         strip_comments=True,
-    ).strip()
+    )
+    return _remove_gaps(cleaned).strip()
+
+
+# Only used on nh3's output, where these tags never have attributes: simple patterns are
+# enough. (Reading unknown HTML with regular expressions would be a bad idea.)
+_BLANK = r"(?:\s|&nbsp;|<br>)*"
+_BLOCK = r"(?:p|div|h[1-6]|ul|ol|li|dl|dt|dd|blockquote|hr)"
+_EMPTY_INLINE = re.compile(rf"<(strong|b|em|i|u|small|sub|sup|span)>({_BLANK})</\1>")
+_EMPTY_BLOCK = re.compile(rf"<({_BLOCK})>{_BLANK}</\1>")
+_MANY_BREAKS = re.compile(r"<br>(?:(?:\s|&nbsp;)*<br>)+")
+_BREAKS_AFTER_BLOCK = re.compile(rf"(</{_BLOCK}>|<hr>)\s*(?:<br>\s*)+")
+_BREAKS_BEFORE_BLOCK = re.compile(rf"(?:<br>\s*)+(?=</?{_BLOCK}>)")
+
+
+def _remove_gaps(html: str) -> str:
+    """Drop the empty paragraphs and extra <br> that many sites use as spacing.
+
+    Our own CSS already puts space between paragraphs, so they would show as big gaps.
+    """
+    for _ in range(5):  # removing <b></b> can leave its <p></p> empty: look again
+        before = html
+        html = _EMPTY_INLINE.sub(r"\2", html)  # keep its space: "a<b> </b>b" is "a b"
+        html = _EMPTY_BLOCK.sub("", html)
+        if html == before:
+            break
+    html = _MANY_BREAKS.sub("<br><br>", html)
+    html = _BREAKS_AFTER_BLOCK.sub(r"\1", html)
+    return _BREAKS_BEFORE_BLOCK.sub("", html)
 
 
 # Tags that start a new line in the plain text.
