@@ -15,7 +15,7 @@ from the start:
    address (private, loopback, link-local, multicast, reserved...).
 3. Follow redirects ourselves (at most 5) and check every new address again: otherwise a
    harmless-looking link could simply redirect to http://127.0.0.1/.
-4. Limits: 10 seconds, 2 MB, HTML only.
+4. Limits: 10 seconds per wait (not in total), 2 MB, HTML only.
 
 Known gap (see docs/adr/0009): between our DNS look-up and httpx's own one, a hostile DNS
 server could change its answer ("DNS rebinding"). Closing that means connecting to the
