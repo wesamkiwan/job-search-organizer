@@ -167,7 +167,8 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"  # where "collectstatic" gathers files for production
 
 MEDIA_URL = "media/"
-MEDIA_ROOT = BASE_DIR / "media"  # uploaded documents (never committed to git)
+# Uploaded documents (never committed to git). In Docker: a folder that survives updates.
+MEDIA_ROOT = Path(env("DJANGO_MEDIA_ROOT", default=str(BASE_DIR / "media")))
 
 # Our own setting (any UPPERCASE name in a settings file works): the largest document
 # file that can be uploaded, in bytes. Read with django.conf.settings.DOCUMENT_MAX_UPLOAD_SIZE.
