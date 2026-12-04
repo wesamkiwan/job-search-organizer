@@ -106,7 +106,8 @@ and invalidated on writes. See [Dashboard](05-dashboard.md).
 - Production settings: `DEBUG=False`, HTTPS, secure cookies, `ALLOWED_HOSTS`, CSP.
 - Uploads: file type and size checks; files are served through an authenticated view,
   never as public media.
-- Bookmarklet endpoint: token-authenticated, CSRF-safe, accepts only posting data.
+- Bookmarklet: hands the job to the app's own page, which posts it with the normal login and
+  CSRF token (ADR 0010).
 
 ## Prepared for AI (not built yet)
 

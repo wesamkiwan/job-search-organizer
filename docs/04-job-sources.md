@@ -14,7 +14,7 @@ site; whether that site allows automated access is the user's responsibility.
 |---|---|---|---|
 | A | **Manual entry** | Form with all fields | Jobs found anywhere |
 | B | **Import from URL** | The user pastes a job URL; the app fetches that single page and parses its schema.org `JobPosting` JSON-LD (falls back to Open Graph/meta tags); the form is pre-filled for review | Company career pages, and job boards that don't block apps |
-| C | **Bookmarklet** (browser extension later) | One click on the job page the user is viewing sends the page's structured data/HTML to the app's token-authenticated endpoint | LinkedIn and any other site |
+| C | **Bookmarklet** (browser extension later) | One click on the job page the user is viewing opens the app with the page's job data; the form is pre-filled for review ([ADR 0010](adr/0010-bookmarklet-without-token.md)) | LinkedIn and any other site |
 | D | **Job-alert emails** | Reads a dedicated IMAP mailbox/folder; per-sender parsers extract postings from StepStone/LinkedIn/Indeed alert emails | Automatic discovery from StepStone and LinkedIn |
 | E | **Built-in API adapters** | Scheduled searches based on Search Profiles | Bundesagentur für Arbeit Jobsuche API, Arbeitnow, Adzuna (DE) |
 | F | **Generic custom sources** | User-defined in the UI (no code): `api` (JSON + field paths), `rss`, `jsonld` (list page + detail pages), `html` (CSS selectors) | Any site the user wants to add |

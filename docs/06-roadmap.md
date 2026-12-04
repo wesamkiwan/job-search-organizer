@@ -41,7 +41,7 @@ it helps the job search sooner.
 ## Phase 5: Capture: URL import & bookmarklet
 - Inbox and triage workflow (keyboard shortcuts)
 - URL import (JSON-LD / meta parsing), deduplication pipeline
-- Bookmarklet with token authentication
+- Bookmarklet (no token needed, see [ADR 0010](adr/0010-bookmarklet-without-token.md))
 
 ## Phase 6: Automated sources
 - Adapter protocol and registry, SearchProfile, SourceRun, django-q2 scheduling
