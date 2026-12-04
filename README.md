@@ -16,7 +16,8 @@ exact documents sent, and improve the search with a dynamic analytics dashboard.
 > Phase 3, the analytics dashboard, is complete too (v0.4.0), and so is Phase 4 (v0.5.0):
 > custom fields, configurable list columns, saved views and CSV export.
 > v0.6.0 added richer dashboard visuals, and v0.7.0 completes Phase 5: capturing job postings.
-> Next up: hosting (Phase 8). Automated job sources (Phase 6) are postponed.
+> v0.8.0 added tasks and a Docker image for hosting. Next up: backup and restore.
+> Automated job sources (Phase 6) are postponed.
 
 ## Features
 
@@ -56,9 +57,10 @@ exact documents sent, and improve the search with a dynamic analytics dashboard.
 - Business rules in a tested service layer (timeline, closing, outcomes stay consistent)
 - Login required on every page, settings (currency, date format, "ghosted" threshold),
   light and dark mode, responsive layout, demo data command
+- Docker image for your own server, published by GitHub Actions
 
 **Planned** (see the [roadmap](docs/06-roadmap.md))
-- Hosting with Docker, backup and restore
+- Backup and restore
 - Later: automatic job search through job APIs, RSS feeds and alert emails
 
 ## Tech stack
