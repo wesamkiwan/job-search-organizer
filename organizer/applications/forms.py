@@ -3,6 +3,7 @@
 from typing import Any, ClassVar
 
 from django import forms
+from django.db.models import F
 
 from organizer.core.forms import DateInput, DateTimeInput, now_for_input
 from organizer.core.models import UserSettings
@@ -21,6 +22,7 @@ from .models import (
     Priority,
     RejectionReason,
     StageCategory,
+    Task,
 )
 from .selectors import DEFAULT_SORT, ApplicationFilters, Status, application_cities
 
@@ -220,3 +222,35 @@ class EventForm(forms.ModelForm):
         self.fields["kind"].initial = EventKind.NOTE
         self.fields["summary"].required = True
         self.fields["occurred_at"].initial = now_for_input
+
+
+class ApplicationChoiceField(forms.ModelChoiceField):
+    """A select of applications that shows "Job title · Company"."""
+
+    def label_from_instance(self, obj: Application) -> str:
+        company = obj.posting.company_display
+        return f"{obj.posting.title} · {company}" if company else obj.posting.title
+
+
+class TaskForm(forms.ModelForm):
+    """Add or edit a task. The pages that add one only show some of the fields."""
+
+    application = ApplicationChoiceField(
+        # Open applications first, then by job title.
+        queryset=Application.objects.select_related("posting__company").order_by(
+            F("closed_at").asc(nulls_first=True), "posting__title"
+        ),
+        required=False,
+        empty_label="None",
+    )
+    wide_fields = ("title", "notes")
+
+    class Meta:
+        model = Task
+        fields = ("title", "due_on", "application", "notes")
+        labels: ClassVar[dict[str, str]] = {"title": "Task", "due_on": "Due on"}
+        widgets: ClassVar[dict[str, forms.Widget]] = {
+            "title": forms.TextInput(attrs={"placeholder": "e.g. Send thank-you email"}),
+            "due_on": DateInput(),
+            "notes": forms.Textarea(attrs={"rows": 3}),
+        }

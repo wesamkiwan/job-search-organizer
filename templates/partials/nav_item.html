@@ -7,6 +7,7 @@ One sidebar navigation item.
             other page of that section (detail, edit, ...), not only on url_name itself.
   also:     optional second URL namespace that highlights the item, like section.
   count:    optional number shown at the right (e.g. new postings); nothing when 0.
+  count_label: what the number counts, for screen readers (default "new").
 The current page is highlighted (and marked aria-current="page" for screen readers).
 {% endcomment %}
 {% if url_name %}
@@ -16,14 +17,14 @@ The current page is highlighted (and marked aria-current="page" for screen reade
        class="flex items-center gap-2.5 rounded-md bg-accent-soft px-2.5 py-1.5 text-sm font-medium text-accent">
       <c-icon :name="icon" />
       {{ label }}
-      {% if count %}<span class="ml-auto rounded-sm bg-surface px-1.5 text-xs tabular-nums">{{ count }}<span class="sr-only"> new</span></span>{% endif %}
+      {% if count %}<span class="ml-auto rounded-sm bg-surface px-1.5 text-xs tabular-nums">{{ count }}<span class="sr-only"> {{ count_label|default:"new" }}</span></span>{% endif %}
     </a>
   {% else %}
     <a href="{{ href }}"
        class="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-ink-muted hover:bg-surface-muted hover:text-ink">
       <c-icon :name="icon" />
       {{ label }}
-      {% if count %}<span class="ml-auto rounded-sm bg-surface px-1.5 text-xs tabular-nums">{{ count }}<span class="sr-only"> new</span></span>{% endif %}
+      {% if count %}<span class="ml-auto rounded-sm bg-surface px-1.5 text-xs tabular-nums">{{ count }}<span class="sr-only"> {{ count_label|default:"new" }}</span></span>{% endif %}
     </a>
   {% endif %}
 {% else %}

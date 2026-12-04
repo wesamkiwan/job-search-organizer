@@ -32,6 +32,7 @@ from .forms import (
     EventForm,
     SaveViewForm,
     StageChangeForm,
+    TaskForm,
 )
 from .models import Application, PipelineStage
 from .selectors import BOARD_CLOSED_DAYS, application_list, board_columns
@@ -327,6 +328,7 @@ def application_detail(request: HttpRequest, pk: int) -> HttpResponse:
         "posting": application.posting,
         "events": application.events.select_related("from_stage", "to_stage"),
         "tasks": application.tasks.all(),
+        "task_form": TaskForm(),
         "stage_form": StageChangeForm(application=application),
         "close_form": CloseForm(),
         "event_form": EventForm(),

@@ -7,6 +7,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("accounts/", include("organizer.accounts.urls")),
     path("applications/", include("organizer.applications.urls")),
+    path("tasks/", include("organizer.applications.task_urls")),
     path("companies/", include("organizer.companies.urls")),
     path("contacts/", include("organizer.companies.contact_urls")),
     path("documents/", include("organizer.documents.urls")),

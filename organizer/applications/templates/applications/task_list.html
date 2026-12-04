@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% comment %}
+Tasks and follow-ups, by date. Context:
+  groups:     tasks.TodoGroup list (Overdue, Today, Upcoming, No date; only those with items)
+  done_tasks: the tasks finished last
+  form:       TaskForm to add one
+{% endcomment %}
+
+{% block title %}Tasks · Job Search Organizer{% endblock title %}
+
+{% block page_title %}Tasks{% endblock page_title %}
+
+{% block content %}
+  {% url "tasks:list" as here %}
+  <div class="max-w-3xl space-y-6">
+    <c-card title="Add a task">
+      <form method="post" action="{% url 'tasks:create' %}" novalidate>
+        {% csrf_token %}
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div class="sm:col-span-2">{% include "partials/form_field.html" with field=form.title %}</div>
+          {% include "partials/form_field.html" with field=form.due_on %}
+          {% include "partials/form_field.html" with field=form.application %}
+        </div>
+        <div class="mt-4 flex justify-end"><c-button type="submit"><c-icon name="plus" />Add task</c-button></div>
+      </form>
+    </c-card>
+
+    {% for group in groups %}
+      <c-card title="{{ group.title }}">
+        <ul class="-my-2.5 divide-y divide-line">
+          {% for item in group.items %}
+            {% include "applications/partials/todo_row.html" with task=item.task application=item.application due_on=item.due_on next=here overdue=group.is_overdue show_application=True %}
+          {% endfor %}
+        </ul>
+      </c-card>
+    {% empty %}
+      <c-empty-state icon="list-checks" title="Nothing to do" description="Tasks you add and the “Follow up on” dates of your applications appear here." />
+    {% endfor %}
+
+    {% if done_tasks %}
+      <c-card title="Recently done">
+        <ul class="-my-2.5 divide-y divide-line">
+          {% for task in done_tasks %}
+            {% include "applications/partials/todo_row.html" with application=task.application due_on=None next=here show_application=True %}
+          {% endfor %}
+        </ul>
+      </c-card>
+    {% endif %}
+  </div>
+{% endblock content %}

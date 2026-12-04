@@ -12,6 +12,7 @@
     <li>{% include "partials/nav_item.html" with label="Dashboard" icon="layout-dashboard" url_name="analytics:dashboard" section="analytics" %}</li>
     <li>{% include "partials/nav_item.html" with label="Inbox" icon="inbox" url_name="jobs:inbox" section="jobs" count=inbox_new_count %}</li>
     <li>{% include "partials/nav_item.html" with label="Applications" icon="briefcase-business" url_name="applications:list" section="applications" %}</li>
+    <li>{% include "partials/nav_item.html" with label="Tasks" icon="list-checks" url_name="tasks:list" section="tasks" count=tasks_due_count count_label="due" %}</li>
     <li>{% include "partials/nav_item.html" with label="Companies" icon="building-2" url_name="companies:list" section="companies" %}</li>
     <li>{% include "partials/nav_item.html" with label="Contacts" icon="users" url_name="contacts:list" section="contacts" %}</li>
     <li>{% include "partials/nav_item.html" with label="Documents" icon="file-text" url_name="documents:list" section="documents" %}</li>

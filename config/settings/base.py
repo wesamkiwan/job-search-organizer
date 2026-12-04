@@ -84,6 +84,7 @@ TEMPLATES = [
                 "organizer.core.context_processors.user_settings",
                 "organizer.core.context_processors.current_time",
                 "organizer.jobs.context_processors.inbox",
+                "organizer.applications.context_processors.tasks",
             ],
             # Loaders are tried in order. The cotton loader first compiles <c-...> component
             # tags into normal Django template tags. The cached loader keeps compiled
