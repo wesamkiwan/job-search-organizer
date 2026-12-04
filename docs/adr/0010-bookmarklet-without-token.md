@@ -17,8 +17,8 @@ could be read by the scripts of every page it is used on.
   Browsers don't send that part to the server.
 - A script on that page posts the data with the normal login and CSRF token. There is no
   access token and no endpoint that other websites may post to.
-- It sends only the link, the tab title, a few meta tags, the JSON-LD job data and the text the
-  user selected. The server checks every value and cleans the description.
+- It sends only the link, the tab title, a few meta tags, the JSON-LD job data, the text the
+  user selected, and on LinkedIn and Indeed the texts of the links to the job and the company. The server checks every value and cleans the description.
 - As with the link import, nothing is saved until the user checks the form.
 - There are no rules for a site's page layout. On LinkedIn, the title and company come from the
   tab title, and the description from the selected text.
@@ -27,6 +27,7 @@ could be read by the scripts of every page it is used on.
 - No secret to create, store or replace.
 - Another website can open the capture page with made-up data. The user then sees a filled-in
   form they didn't ask for, and it replaces an import that is still waiting to be saved.
-- On search pages that show the job beside the list, only the link and the selected text are
-  used, because the title and hidden data describe the search.
+- On search pages that show the job beside the list, the tab title and hidden data describe the
+  search. There, the title and company come from the page's links to them, which are found by
+  their addresses. If a site changes those addresses, the two fields stay empty.
 - The bookmarklet contains the app's address, so it must be installed again when that changes.

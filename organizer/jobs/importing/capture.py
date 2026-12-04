@@ -33,6 +33,9 @@ class CapturedPage:
     meta: dict[str, str] = field(default_factory=dict)
     json_ld: list[str] = field(default_factory=list)
     selection: str = ""  # the text you selected before clicking the bookmarklet
+    # LinkedIn and Indeed only: the texts of the page's links to the job and the company.
+    job_title: str = ""
+    company: str = ""
 
 
 def parse_capture(text: str) -> CapturedPage:
@@ -60,6 +63,8 @@ def parse_capture(text: str) -> CapturedPage:
         meta={k: _string(v) for k, v in meta.items()} if isinstance(meta, dict) else {},
         json_ld=[_string(block) for block in json_ld] if isinstance(json_ld, list) else [],
         selection=_string(data.get("selection")).strip()[:MAX_SELECTION],
+        job_title=" ".join(_string(data.get("job_title")).split())[:MAX_TITLE],
+        company=" ".join(_string(data.get("company")).split())[:MAX_COMPANY],
     )
 
 
@@ -67,8 +72,9 @@ def extract_capture(page: CapturedPage) -> ExtractedPosting:
     """JSON-LD first, else the tab's title and the meta tags, plus the text you selected."""
     parts = urlsplit(page.url)
     if any(name in parse_qs(parts.query) for name in SIDE_PANEL_PARAMS):
-        # The title and the hidden data describe the SEARCH, not the job: empty beats wrong.
-        posting = ExtractedPosting()
+        # The tab title and the hidden data describe the SEARCH, not the job. The links to
+        # the job and the company are about the right job.
+        posting = _from_links(page)
     else:
         posting = extract_from_parts(page.json_ld, page.meta, page.title)
         host = parts.hostname or ""
@@ -77,15 +83,23 @@ def extract_capture(page: CapturedPage) -> ExtractedPosting:
         ):
             # LinkedIn's meta tags describe LinkedIn, not the job: only the tab title helps.
             title, company = _linkedin_title(page.title)
-            posting = ExtractedPosting(
-                title=title, company_name=company, found_via="page" if title else ""
-            )
+            posting = _from_links(page)
+            if title:
+                posting = ExtractedPosting(title=title, company_name=company, found_via="page")
     # The selected text beats the one-sentence summary in the meta tags, but not the full
     # description in the JSON-LD.
     if page.selection and not posting.description_html:
         posting.description_text = page.selection
         posting.found_via = posting.found_via or "page"
     return posting
+
+
+def _from_links(page: CapturedPage) -> ExtractedPosting:
+    return ExtractedPosting(
+        title=page.job_title,
+        company_name=page.company,
+        found_via="page" if page.job_title or page.company else "",
+    )
 
 
 def _linkedin_title(tab_title: str) -> tuple[str, str]:

@@ -119,10 +119,20 @@ def test_linkedin_tab_title(tab: str, title: str, company: str) -> None:
         "https://www.linkedin.com/jobs/search/?currentJobId=4012345678",
     ],
 )
-def test_search_pages_only_use_the_selected_text(url: str) -> None:
+def test_search_pages_use_the_links_and_the_selected_text(url: str) -> None:
     page = CapturedPage(url, "100 python jobs", json_ld=[JOB_JSON], selection="The ad")
     posting = extract_capture(page)
     assert (posting.title, posting.description_text, posting.found_via) == ("", "The ad", "page")
+
+    page.job_title, page.company = "Dev", "Acme"
+    posting = extract_capture(page)
+    assert (posting.title, posting.company_name) == ("Dev", "Acme")
+
+
+def test_linkedin_links_help_when_the_tab_title_does_not() -> None:
+    page = CapturedPage(LINKEDIN_JOB, "LinkedIn", job_title="Dev", company="Acme")
+    posting = extract_capture(page)
+    assert (posting.title, posting.company_name) == ("Dev", "Acme")
 
 
 # --- prepare_capture -------------------------------------------------------------------------

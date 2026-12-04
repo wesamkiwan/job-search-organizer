@@ -19,6 +19,7 @@ minor release while the project is in early development (0.x).
   on sites that block apps, the link and the source are filled in.
 - Imported descriptions keep their formatting (headings, lists, links). Scripts and
   everything else that could be harmful are removed.
+- New source "Indeed".
 - New source "Company website" for jobs from sites that aren't in your list of sources.
 - Inbox (`/inbox/`, in the sidebar with the number of new postings): new, saved and
   ignored postings in tabs, with search and a source filter. On wide screens the selected
