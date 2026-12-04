@@ -1,0 +1,54 @@
+name: Docker image
+
+# Pull request: only check that the image builds and starts.
+# main: also publish it as ":main". Version tag (v0.8.0): publish as ":0.8.0" and ":latest".
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+  packages: write # publish to the GitHub Container Registry (ghcr.io)
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  image:
+    name: Build, test & publish
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Build the image
+        run: docker build --tag organizer .
+
+      - name: Check that it starts and answers
+        run: |
+          docker run --detach --name app --env DJANGO_SECRET_KEY=ci-only --env DJANGO_ALLOWED_HOSTS=localhost organizer
+          for attempt in $(seq 1 30); do
+            if docker exec app python docker/healthcheck.py 2>/dev/null; then exit 0; fi
+            sleep 2
+          done
+          docker logs app
+          exit 1
+
+      - name: Publish the image
+        if: github.event_name != 'pull_request'
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }} # created by GitHub for this run only
+        run: |
+          echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            tags="${GITHUB_REF_NAME#v} latest"
+          else
+            tags="main"
+          fi
+          for tag in $tags; do
+            docker tag organizer "$IMAGE:$tag"
+            docker push "$IMAGE:$tag"
+          done
