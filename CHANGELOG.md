@@ -8,6 +8,10 @@ minor release while the project is in early development (0.x).
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-04
+
+Tasks and follow-ups, and a Docker image for hosting.
+
 ### Added
 
 - Docker image for hosting the app on your own server, built and published by GitHub Actions.
@@ -217,7 +221,8 @@ Phase 0: the foundation.
 - Login and logout with a custom user model, and a settings page.
 - README and MIT license.
 
-[Unreleased]: https://github.com/wesamkiwan/job-search-organizer/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/wesamkiwan/job-search-organizer/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/wesamkiwan/job-search-organizer/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/wesamkiwan/job-search-organizer/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/wesamkiwan/job-search-organizer/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/wesamkiwan/job-search-organizer/compare/v0.4.0...v0.5.0
