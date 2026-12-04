@@ -59,7 +59,8 @@ API, and django-q2 is limited on Windows. Check both again before starting.
 - IMAP reader, parsers for StepStone / LinkedIn / Indeed alert emails
 
 ## Phase 8: Hosting readiness
-- Docker + compose (web, worker, PostgreSQL), production settings, storage backend
+- Docker image with SQLite ([ADR 0011](adr/0011-hosting-with-docker-and-sqlite.md)), production settings
+- Close the known gaps of the link import ([ADR 0009](adr/0009-url-import-safety.md))
 - Backup/restore commands, CSV/JSON export & import
 
 ## Later (ideas)

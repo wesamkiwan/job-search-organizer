@@ -10,6 +10,7 @@ minor release while the project is in early development (0.x).
 
 ### Added
 
+- Docker image for hosting the app on your own server, built and published by GitHub Actions.
 - Tasks page (`/tasks/`, in the sidebar with the number due): tasks and the "Follow up on" dates
   of open applications, grouped into overdue, today, upcoming and no date.
 - Add, edit, tick off and delete tasks, on the Tasks page and on each application's page.
