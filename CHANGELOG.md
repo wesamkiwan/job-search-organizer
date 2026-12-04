@@ -16,6 +16,11 @@ minor release while the project is in early development (0.x).
 - Add, edit, tick off and delete tasks, on the Tasks page and on each application's page.
 - Ticking off a follow-up clears its date and adds it to the application's timeline.
 
+### Security
+
+- Import from link: the app connects to exactly the address it checked, so a hostile DNS server
+  can't redirect it into your home network, and a download stops after 20 seconds in total.
+
 ## [0.7.0] - 2026-12-04
 
 Phase 5: capturing job postings.
