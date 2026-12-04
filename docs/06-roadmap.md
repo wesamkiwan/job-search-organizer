@@ -43,7 +43,13 @@ it helps the job search sooner.
 - URL import (JSON-LD / meta parsing), deduplication pipeline
 - Bookmarklet (no token needed, see [ADR 0010](adr/0010-bookmarklet-without-token.md))
 
-## Phase 6: Automated sources
+## Tasks and follow-ups (done after Phase 5)
+- Tasks page and task list per application, follow-up dates, number due in the sidebar
+
+## Phase 6: Automated sources (postponed)
+Postponed in December 2026. Found while planning: the Bundesagentur für Arbeit has no official
+API, and django-q2 is limited on Windows. Check both again before starting.
+
 - Adapter protocol and registry, SearchProfile, SourceRun, django-q2 scheduling
 - Bundesagentur für Arbeit, Arbeitnow, Adzuna adapters
 - Generic custom sources (API / RSS / JSON-LD / HTML) with field mapping and a test preview

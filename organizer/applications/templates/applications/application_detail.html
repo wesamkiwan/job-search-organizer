@@ -4,6 +4,7 @@ One application. Context:
   application, posting: the Application and its JobPosting
   events:     the timeline, newest first
   tasks:      the application's tasks
+  task_form:  TaskForm (add a task)
   stage_form: StageChangeForm (move to another stage)
   close_form: CloseForm (in the "Close application" dialog)
   event_form: EventForm (add a note, call, email, ... to the timeline)
@@ -197,18 +198,27 @@ Every action is a normal POST form that redirects back here (Post/Redirect/Get).
         </c-card>
       {% endif %}
 
-      {% if tasks %}
-        <c-card title="Tasks">
-          <ul class="space-y-2 text-sm">
-            {% for task in tasks %}
-              <li class="flex justify-between gap-3 {% if task.is_done %}text-ink-subtle line-through{% endif %}">
-                <span>{{ task.title }}</span>
-                {% if task.due_on %}<span class="shrink-0 text-ink-muted">{{ task.due_on|date:user_settings.date_format }}</span>{% endif %}
-              </li>
-            {% endfor %}
-          </ul>
-        </c-card>
-      {% endif %}
+      {# #tasks in the address brings you back here after adding or ticking off a task. #}
+      <c-card title="Tasks" id="tasks" class="scroll-mt-20">
+        {% url "applications:detail" application.pk as detail_url %}
+        {% with here=detail_url|add:"#tasks" %}
+          {% if tasks %}
+            <ul class="-mt-2.5 mb-4 divide-y divide-line border-b border-line">
+              {% for task in tasks %}
+                {% include "applications/partials/todo_row.html" with due_on=task.due_on next=here %}
+              {% endfor %}
+            </ul>
+          {% endif %}
+          <form method="post" action="{% url 'tasks:create' %}" class="space-y-4" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ here }}">
+            <input type="hidden" name="application" value="{{ application.pk }}">
+            {% include "partials/form_field.html" with field=task_form.title %}
+            {% include "partials/form_field.html" with field=task_form.due_on %}
+            <c-button type="submit" variant="secondary" class="w-full">Add task</c-button>
+          </form>
+        {% endwith %}
+      </c-card>
     </div>
   </div>
 

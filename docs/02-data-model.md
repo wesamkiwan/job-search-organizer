@@ -124,6 +124,7 @@ The timeline. Status changes are always written through a service that creates a
 
 ### Task
 Follow-ups and to-dos: `title`, `application (nullable)`, `due_on`, `done_at`, `notes`.
+The Tasks page also lists the `follow_up_on` dates of open applications.
 
 ### Tag
 `name`, `color`. Used on postings and applications.

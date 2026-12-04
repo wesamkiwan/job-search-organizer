@@ -1,0 +1,34 @@
+{% comment %}
+One line of a to-do list: the round "done" button, the title and the date. Context:
+  task:             the Task, or None for an application's follow-up
+  application:      the linked application, or None
+  due_on:           date or None
+  next:             where to return to after a click
+  overdue:          optional, shows the date in red
+  show_application: optional, links the application (not needed on its own page)
+{% endcomment %}
+<li class="flex items-start gap-3 py-2.5 text-sm">
+  <form method="post" action="{% if task %}{% url 'tasks:done' task.pk %}{% else %}{% url 'tasks:follow_up_done' application.pk %}{% endif %}">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    {% if task %}<input type="hidden" name="done" value="{% if task.is_done %}0{% else %}1{% endif %}">{% endif %}
+    <button type="submit"
+            class="mt-px grid size-5 place-items-center rounded-full border {% if task.is_done %}border-accent bg-accent text-on-accent{% else %}border-line-strong text-transparent hover:border-accent hover:text-accent{% endif %}">
+      <span class="sr-only">{% if task.is_done %}Open again{% else %}Mark as done{% endif %}: {% if task %}{{ task.title }}{% else %}Follow up {{ application }}{% endif %}</span>
+      <c-icon name="check" class="size-3" />
+    </button>
+  </form>
+  <div class="min-w-0 flex-1">
+    {% if task %}
+      <a href="{% url 'tasks:edit' task.pk %}?next={{ next|urlencode:'' }}"
+         class="font-medium break-words hover:text-accent hover:underline {% if task.is_done %}text-ink-subtle line-through{% endif %}">{{ task.title }}</a>
+    {% else %}
+      <span class="font-medium">Follow up</span>
+    {% endif %}
+    {% if show_application and application %}
+      <a href="{{ application.get_absolute_url }}" class="block text-ink-muted hover:text-accent hover:underline">{{ application.posting.title }}{% if application.posting.company_display %} · {{ application.posting.company_display }}{% endif %}</a>
+    {% endif %}
+    {% if task.notes %}<p class="mt-0.5 whitespace-pre-line text-ink-muted">{{ task.notes }}</p>{% endif %}
+  </div>
+  {% if due_on %}<time datetime="{{ due_on|date:'Y-m-d' }}" class="shrink-0 {% if overdue %}font-medium text-danger{% else %}text-ink-muted{% endif %}">{{ due_on|date:user_settings.date_format }}</time>{% endif %}
+</li>

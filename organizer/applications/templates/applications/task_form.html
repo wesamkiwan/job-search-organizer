@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% comment %}
+Edit (or delete) a task. Context: form (TaskForm), task, back_url.
+{% endcomment %}
+
+{% block title %}Edit task · Job Search Organizer{% endblock title %}
+
+{% block page_title %}Edit task{% endblock page_title %}
+
+{% block content %}
+  {% include "partials/simple_form_page.html" with card_title="Task" submit_label="Save changes" cancel_url=back_url %}
+  <div class="mt-6 max-w-3xl border-t border-line pt-4">
+    <c-button variant="danger" @click="document.getElementById('delete-dialog').showModal()">Delete task…</c-button>
+  </div>
+  <c-modal tone="danger" id="delete-dialog" title="Delete this task?" action="{% url 'tasks:delete' task.pk %}">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ back_url }}">
+    “{{ task.title }}” will be deleted. This cannot be undone.
+    <c-slot name="footer">
+      <c-button type="submit" variant="secondary" formmethod="dialog" formnovalidate>Cancel</c-button>
+      <c-button type="submit" variant="danger-solid">Delete</c-button>
+    </c-slot>
+  </c-modal>
+{% endblock content %}
