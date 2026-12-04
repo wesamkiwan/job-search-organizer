@@ -13,6 +13,7 @@ from organizer.companies.models import Company
 from organizer.sources.models import Source
 
 from .dedup import canonicalize_url, normalize_company
+from .importing.capture import CapturedPage, extract_capture
 from .importing.extract import ExtractedPosting, extract_posting
 from .importing.fetch import FetchedPage, FetchError, fetch_page
 from .importing.sanitize import html_to_text, sanitize_html
@@ -43,19 +44,19 @@ def triage(posting: JobPosting, status: str) -> str:
     return previous
 
 
-# --- Import from a link (Phase 5 C) ---------------------------------------------------------
+# --- Import from a link or with the bookmarklet (Phase 5) ------------------------------------
 
 COMPANY_WEBSITE_SOURCE = "Company website"  # created by sources migration 0003
 
 
 @dataclass
 class ImportResult:
-    """What prepare_import() found out. Only plain values (str, int, dict), so the view
-    can keep `initial` and `extras` in the session until you save the form.
+    """What prepare_import() or prepare_capture() found out. Only plain values (str, int,
+    dict), so the view can keep `initial` and `extras` in the session until you save the form.
 
     outcome:
       "ready"       the page was read: `initial` holds the filled-in form values
-      "not_fetched" not downloaded or nothing found (`message` says why); `initial` still
+      "not_fetched" not downloaded, or no job title found (`message` says why); `initial` still
                     has the link and the source, so you can fill in the rest
       "duplicate"   this link is already saved: `existing`
     """
@@ -83,6 +84,50 @@ def prepare_import(url: str, *, fetch: Callable[[str], FetchedPage] | None = Non
     value: defaults are evaluated once, so monkeypatching fetch_page wouldn't reach it.)
     """
     fetch = fetch or fetch_page
+    result = _start_import(url)
+    if result.outcome == "duplicate":
+        return result
+    host = result.host
+    if host == "linkedin.com" or host.endswith(".linkedin.com"):
+        result.message = (
+            "LinkedIn pages aren't downloaded (LinkedIn doesn't allow apps to). "
+            "The link and source are filled in: please add the rest yourself."
+        )
+        return result
+    try:
+        page = fetch(result.url)
+    except FetchError as error:
+        result.message = f"{error} The link is filled in: please add the rest yourself."
+        return result
+
+    extracted = extract_posting(page.html)
+    if not extracted.found_via:
+        result.message = "No job details were found on this page: please fill in the form."
+        return result
+    _fill_in(result, extracted, page.url)
+    return result
+
+
+def prepare_capture(page: CapturedPage) -> ImportResult:
+    """Like prepare_import(), but for the page the bookmarklet read in your browser, so
+    nothing is downloaded. Saves NOTHING either."""
+    result = _start_import(page.url)
+    if result.outcome == "duplicate":
+        return result
+    extracted = extract_capture(page)
+    if extracted.found_via:
+        _fill_in(result, extracted, page.url)
+    if not extracted.title:
+        result.outcome = "not_fetched"
+        result.message = (
+            "The job title couldn't be read from this page: please add what is missing. "
+            "It works best when the job is open on its own page, not beside a list of results."
+        )
+    return result
+
+
+def _start_import(url: str) -> ImportResult:
+    """What the link alone tells: already saved ("duplicate")? Else the link and source."""
     url = url.strip()
     canonical = canonicalize_url(url)
     host = (urlsplit(url).hostname or "").removeprefix("www.")
@@ -94,27 +139,9 @@ def prepare_import(url: str, *, fetch: Callable[[str], FetchedPage] | None = Non
     if canonical.external_id:
         url = canonical.url
 
-    source = guess_source(host)
     result = ImportResult("not_fetched", url, host, initial={"url": url})
-    if source:
+    if source := guess_source(host):
         result.initial["source"] = source.pk
-    if host == "linkedin.com" or host.endswith(".linkedin.com"):
-        result.message = (
-            "LinkedIn pages aren't downloaded (LinkedIn doesn't allow apps to). "
-            "The link and source are filled in: please add the rest yourself."
-        )
-        return result
-    try:
-        page = fetch(url)
-    except FetchError as error:
-        result.message = f"{error} The link is filled in: please add the rest yourself."
-        return result
-
-    extracted = extract_posting(page.html)
-    if not extracted.found_via:
-        result.message = "No job details were found on this page: please fill in the form."
-        return result
-    _fill_in(result, extracted, page)
     return result
 
 
@@ -169,7 +196,7 @@ def _match_company(name: str) -> str:
     return name
 
 
-def _fill_in(result: ImportResult, extracted: ExtractedPosting, page: FetchedPage) -> None:
+def _fill_in(result: ImportResult, extracted: ExtractedPosting, final_url: str) -> None:
     """Turn what was read into form values (`initial`) and the rest (`extras`)."""
     description_html = sanitize_html(extracted.description_html)
     values: dict[str, Any] = {
@@ -202,7 +229,7 @@ def _fill_in(result: ImportResult, extracted: ExtractedPosting, page: FetchedPag
         # Everything that was read, unchanged, so the posting can be read again later.
         "raw_data": {
             "imported_from": result.url,
-            "final_url": page.url,
+            "final_url": final_url,
             "imported_at": timezone.now().isoformat(),
             "found_via": extracted.found_via,
             **extracted.raw,

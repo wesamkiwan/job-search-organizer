@@ -43,7 +43,8 @@ Further rules:
 - One reader works for every site that follows the standard, and survives redesigns. Facts
   that are only in the visible text (often the contract type) are not filled in.
 - Large job boards often block server downloads (Indeed did in our test). The bookmarklet
-  will cover them, because it reads the page the user already has open.
+  ([ADR 0010](0010-bookmarklet-without-token.md)) covers them, because it reads the page the
+  user already has open.
 - **Known gaps, to close before hosting (Phase 8):**
   - *DNS rebinding:* httpx looks up the host again after our check, and a hostile DNS server
     could answer differently. The fix is to connect to the checked IP address.

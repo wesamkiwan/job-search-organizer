@@ -10,12 +10,16 @@ minor release while the project is in early development (0.x).
 
 ### Added
 
+- Bookmarklet (Settings → Bookmarklet): click "Save job" in the favourites bar on a job ad, and
+  "Add posting" opens filled in. It also works where the link import can't read the page, such
+  as LinkedIn; there, select the job description first.
 - Import from link: paste the link to a job ad and "Add posting" opens filled in (title,
   company, city, employment type, salary and description, as far as the page has them).
   Nothing is saved until you check the form. LinkedIn pages are not downloaded; there, and
   on sites that block apps, the link and the source are filled in.
 - Imported descriptions keep their formatting (headings, lists, links). Scripts and
   everything else that could be harmful are removed.
+- New source "Indeed".
 - New source "Company website" for jobs from sites that aren't in your list of sources.
 - Inbox (`/inbox/`, in the sidebar with the number of new postings): new, saved and
   ignored postings in tabs, with search and a source filter. On wide screens the selected
