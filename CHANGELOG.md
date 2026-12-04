@@ -8,6 +8,13 @@ minor release while the project is in early development (0.x).
 
 ## [Unreleased]
 
+### Added
+
+- Tasks page (`/tasks/`, in the sidebar with the number due): tasks and the "Follow up on" dates
+  of open applications, grouped into overdue, today, upcoming and no date.
+- Add, edit, tick off and delete tasks, on the Tasks page and on each application's page.
+- Ticking off a follow-up clears its date and adds it to the application's timeline.
+
 ## [0.7.0] - 2026-12-04
 
 Phase 5: capturing job postings.

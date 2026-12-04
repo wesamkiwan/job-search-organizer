@@ -16,7 +16,7 @@ exact documents sent, and improve the search with a dynamic analytics dashboard.
 > Phase 3, the analytics dashboard, is complete too (v0.4.0), and so is Phase 4 (v0.5.0):
 > custom fields, configurable list columns, saved views and CSV export.
 > v0.6.0 added richer dashboard visuals, and v0.7.0 completes Phase 5: capturing job postings.
-> Next up: Phase 6 (automated job sources).
+> Next up: hosting (Phase 8). Automated job sources (Phase 6) are postponed.
 
 ## Features
 
@@ -26,6 +26,7 @@ exact documents sent, and improve the search with a dynamic analytics dashboard.
 - A timeline per application: stage changes, notes, calls and emails, with backdating
 - Application list with live search, filters (stage, status, priority, location, work
   mode), sorting and your salary expectation next to the advertised range
+- Tasks and follow-up dates in one list, with the number due in the sidebar
 - Kanban board: drag applications between stages (mouse or touch)
 - Inbox for job postings: new, saved and ignored postings with search and a source
   filter, a preview beside the list, Save / Ignore / Apply with Undo, and keyboard
@@ -57,7 +58,8 @@ exact documents sent, and improve the search with a dynamic analytics dashboard.
   light and dark mode, responsive layout, demo data command
 
 **Planned** (see the [roadmap](docs/06-roadmap.md))
-- Automatic job search through job APIs, RSS feeds and alert emails
+- Hosting with Docker, backup and restore
+- Later: automatic job search through job APIs, RSS feeds and alert emails
 
 ## Tech stack
 
