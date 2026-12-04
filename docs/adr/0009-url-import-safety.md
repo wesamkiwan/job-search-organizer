@@ -45,8 +45,10 @@ Further rules:
 - Large job boards often block server downloads (Indeed did in our test). The bookmarklet
   ([ADR 0010](0010-bookmarklet-without-token.md)) covers them, because it reads the page the
   user already has open.
-- **Known gaps, to close before hosting (Phase 8):**
-  - *DNS rebinding:* httpx looks up the host again after our check, and a hostile DNS server
-    could answer differently. The fix is to connect to the checked IP address.
-  - The 10-second timeout applies to each wait, not to the whole download, so a site that
-    sends its page very slowly can keep a request busy for longer.
+- **Two gaps were closed before hosting (December 2026, `network.py`):**
+  - *DNS rebinding:* a hostile DNS server could answer differently after our check. The app now
+    connects to exactly the address it checked.
+  - *Slow sites:* the timeout applied to each wait only. The whole download now stops after 20
+    seconds.
+- httpx has no official option for this, so `network.py` replaces its connection pool. Tests with
+  a local server fail if an update of httpx breaks it.

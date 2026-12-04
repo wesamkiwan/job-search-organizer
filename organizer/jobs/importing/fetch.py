@@ -7,31 +7,27 @@ it is given, FROM THE SERVER. A link can point to places that only the server ca
     http://192.168.1.1/                 your router
     http://169.254.169.254/latest/...   on a cloud server: the secret access keys
 
-Locally the risk is small, but this app will be hosted (Phase 8), so the rules are here
-from the start:
+The rules:
 
 1. Only http/https on the standard ports (80, 443), no "user:password@" in the link.
 2. Look up the host's IP addresses FIRST and refuse anything that isn't a public internet
    address (private, loopback, link-local, multicast, reserved...).
 3. Follow redirects ourselves (at most 5) and check every new address again: otherwise a
    harmless-looking link could simply redirect to http://127.0.0.1/.
-4. Limits: 10 seconds per wait (not in total), 2 MB, HTML only.
+4. Limits: 20 seconds in total, 2 MB, HTML only.
 
-Known gap (see docs/adr/0009): between our DNS look-up and httpx's own one, a hostile DNS
-server could change its answer ("DNS rebinding"). Closing that means connecting to the
-checked IP ourselves; it is noted as hardening for the hosting phase.
+network.py checks the address once more, at the moment of connecting, and stops the download
+when the time is up.
 """
 
-import ipaddress
-import socket
-from collections.abc import Callable
 from dataclasses import dataclass
 
 import httpx
 
+from .network import FetchError, Resolver, public_addresses, resolve_host, safe_client
+
 MAX_BYTES = 2_000_000  # a big job page is ~300 KB; anything far larger isn't a job ad
 MAX_REDIRECTS = 5
-TIMEOUT = httpx.Timeout(10.0, connect=5.0)  # seconds
 HTML_TYPES = ("text/html", "application/xhtml+xml")
 # An honest name instead of pretending to be Chrome: sites can see what we are.
 HEADERS = {
@@ -40,24 +36,11 @@ HEADERS = {
     "Accept-Language": "de-DE,de;q=0.9,en;q=0.8",
 }
 
-# (host, port) -> its IP addresses as text. A parameter, so tests can fake the DNS.
-Resolver = Callable[[str, int], list[str]]
-
-
-class FetchError(Exception):
-    """The page couldn't be downloaded; the message is shown to the user."""
-
 
 @dataclass(frozen=True)
 class FetchedPage:
     url: str  # where the page really was, after redirects
     html: str
-
-
-def resolve_host(host: str, port: int) -> list[str]:
-    """All IP addresses of a host name (IPv4 and IPv6), using the computer's DNS."""
-    infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
-    return sorted({str(info[4][0]) for info in infos})
 
 
 def check_url(url: str, resolve: Resolver = resolve_host) -> httpx.URL:
@@ -74,26 +57,8 @@ def check_url(url: str, resolve: Resolver = resolve_host) -> httpx.URL:
         raise FetchError("Links with a user name or password can't be imported.")
 
     port = parsed.port or (443 if parsed.scheme == "https" else 80)
-    try:
-        addresses = resolve(parsed.host, port)
-    except OSError as error:  # socket.gaierror: the name doesn't exist
-        raise FetchError("The site's address could not be found.") from error
-    if not addresses:
-        raise FetchError("The site's address could not be found.")
-    for address in addresses:
-        if not _is_public(address):
-            raise FetchError(
-                "This address points inside your own network or computer, so it isn't downloaded."
-            )
+    public_addresses(parsed.host, port, resolve)
     return parsed
-
-
-def _is_public(address: str) -> bool:
-    """True only for a normal internet address (not 10.x, 192.168.x, 127.x, ::1, ...)."""
-    ip = ipaddress.ip_address(address.split("%")[0])  # "fe80::1%eth0": drop the zone
-    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
-        ip = ip.ipv4_mapped  # "::ffff:127.0.0.1" is 127.0.0.1 in disguise
-    return ip.is_global and not ip.is_multicast
 
 
 def fetch_page(
@@ -104,7 +69,7 @@ def fetch_page(
     client: tests pass an httpx.Client with a MockTransport (a fake internet).
     """
     own_client = client is None
-    client = client or httpx.Client(timeout=TIMEOUT)
+    client = client or safe_client(resolve)
     try:
         current = url
         for _ in range(MAX_REDIRECTS + 1):
