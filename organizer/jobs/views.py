@@ -15,10 +15,12 @@ from django.views.decorators.http import require_POST
 from organizer.core.http import is_htmx
 
 from . import services
+from .bookmarklet import bookmarklet_link
 from .forms import ImportForm, InboxFilterForm, PostingForm, TriageForm, company_names
+from .importing.capture import CaptureError, parse_capture
 from .models import JobPosting, TriageStatus
 from .selectors import INBOX_STATUSES, find_duplicates, inbox_counts, inbox_postings
-from .services import TriageError
+from .services import ImportResult, TriageError
 
 PAGE_SIZE = 50
 
@@ -161,17 +163,38 @@ def posting_import(request: HttpRequest) -> HttpResponse:
     if request.method == "POST" and form.is_valid():
         result = services.prepare_import(form.cleaned_data["url"])
         if result.outcome != "duplicate":
-            request.session[IMPORT_SESSION_KEY] = {
-                "url": result.url,
-                "host": result.host,
-                "outcome": result.outcome,
-                "message": result.message,
-                "filled": result.filled,
-                "initial": result.initial,
-                "extras": result.extras,
-            }
-            return redirect(f"{reverse('jobs:create')}?import=1")
+            return _open_filled_form(request, result)
     return render(request, "jobs/posting_import.html", {"form": form, "result": result})
+
+
+def posting_capture(request: HttpRequest) -> HttpResponse:
+    """Where the bookmarklet sends a job. Saves nothing: "Add posting" opens filled in.
+
+    The bookmarklet opens this page (GET) with the data after "#"; capture.js on the page
+    posts it. So the POST comes from our own page, with the login and the CSRF token, and
+    no other website needs permission to post to the app. See docs/adr/0010.
+    """
+    error = ""
+    if request.method == "POST":
+        try:
+            page = parse_capture(request.POST.get("data", ""))
+        except CaptureError as problem:
+            error = str(problem)
+        else:
+            result = services.prepare_capture(page)
+            if result.outcome != "duplicate":
+                return _open_filled_form(request, result)
+            context = {"form": ImportForm(), "result": result}
+            return render(request, "jobs/posting_import.html", context)
+    return render(request, "jobs/posting_capture.html", {"error": error})
+
+
+def bookmarklet_settings(request: HttpRequest) -> HttpResponse:
+    """Settings → Bookmarklet: the button to drag to the favourites bar."""
+    # The bookmarklet runs on other websites, so it needs the full address of the app.
+    capture_url = request.build_absolute_uri(reverse("jobs:capture"))
+    context = {"bookmarklet": bookmarklet_link(capture_url)}
+    return render(request, "jobs/bookmarklet_settings.html", context)
 
 
 def posting_edit(request: HttpRequest, pk: int) -> HttpResponse:
@@ -248,6 +271,20 @@ def _posting_context(posting: JobPosting) -> dict[str, Any]:
         "application": getattr(posting, "application", None),
         "duplicates": find_duplicates(posting),
     }
+
+
+def _open_filled_form(request: HttpRequest, result: ImportResult) -> HttpResponse:
+    """Keep the import in the session and open "Add posting", which reads it from there."""
+    request.session[IMPORT_SESSION_KEY] = {
+        "url": result.url,
+        "host": result.host,
+        "outcome": result.outcome,
+        "message": result.message,
+        "filled": result.filled,
+        "initial": result.initial,
+        "extras": result.extras,
+    }
+    return redirect(f"{reverse('jobs:create')}?import=1")
 
 
 def _pending_import(request: HttpRequest) -> dict[str, Any] | None:

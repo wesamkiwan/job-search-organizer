@@ -5,12 +5,13 @@ One sidebar navigation item.
   url_name: optional, e.g. "analytics:dashboard". Without it the page doesn't exist yet and the item shows "Soon".
   section:  optional URL namespace, e.g. "applications": the item is also highlighted on every
             other page of that section (detail, edit, ...), not only on url_name itself.
+  also:     optional second URL namespace that highlights the item, like section.
   count:    optional number shown at the right (e.g. new postings); nothing when 0.
 The current page is highlighted (and marked aria-current="page" for screen readers).
 {% endcomment %}
 {% if url_name %}
   {% url url_name as href %}
-  {% if request.resolver_match.view_name == url_name or section and request.resolver_match.namespace == section %}
+  {% if request.resolver_match.view_name == url_name or section and request.resolver_match.namespace == section or also and request.resolver_match.namespace == also %}
     <a href="{{ href }}" aria-current="page"
        class="flex items-center gap-2.5 rounded-md bg-accent-soft px-2.5 py-1.5 text-sm font-medium text-accent">
       <c-icon :name="icon" />

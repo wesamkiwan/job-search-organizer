@@ -23,8 +23,8 @@
       {# Development only (DEBUG on): the component gallery. #}
       <li>{% include "partials/nav_item.html" with label="UI kit" icon="palette" url_name="core:ui" %}</li>
     {% endif %}
-    {# section="customfields": also highlighted on Settings → Fields (the customfields app). #}
-    <li>{% include "partials/nav_item.html" with label="Settings" icon="settings" url_name="core:settings" section="customfields" %}</li>
+    {# section/also: also highlighted on Settings → Fields and Settings → Bookmarklet. #}
+    <li>{% include "partials/nav_item.html" with label="Settings" icon="settings" url_name="core:settings" section="customfields" also="bookmarklet" %}</li>
   </ul>
 </nav>
 

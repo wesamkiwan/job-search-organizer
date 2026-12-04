@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load static %}
+{% comment %}
+Where the bookmarklet sends a job. capture.js fills in and submits the hidden form at once,
+so this page is normally only seen for a moment. Context:
+  error: why the data couldn't be used, or ""
+{% endcomment %}
+
+{% block title %}Add job from page · Job Search Organizer{% endblock title %}
+
+{% block page_title %}Add job from page{% endblock page_title %}
+
+{% block scripts %}<script src="{% static 'js/capture.js' %}" defer></script>{% endblock scripts %}
+
+{% block content %}
+  <div class="max-w-3xl space-y-6">
+    {% if error %}<c-alert tone="danger">{{ error }}</c-alert>{% endif %}
+    <p class="text-sm text-ink-muted">
+      Open a job ad and click the “Save job” bookmark there. If you just did that and had to
+      sign in first, click it again.
+      <a href="{% url 'bookmarklet:settings' %}" class="text-accent hover:underline">Set up the bookmark</a>
+    </p>
+    <form id="capture-form" method="post" action="{% url 'jobs:capture' %}" hidden>
+      {% csrf_token %}
+      <input type="hidden" name="data">
+    </form>
+  </div>
+{% endblock content %}

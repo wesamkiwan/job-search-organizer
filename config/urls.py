@@ -11,6 +11,7 @@ urlpatterns = [
     path("contacts/", include("organizer.companies.contact_urls")),
     path("documents/", include("organizer.documents.urls")),
     path("settings/fields/", include("organizer.customfields.urls")),
+    path("settings/bookmarklet/", include("organizer.jobs.bookmarklet_urls")),
     # At the root: jobs owns /postings/ and /inbox/, analytics owns "/" (the dashboard),
     # core owns /settings/ and /ui/.
     path("", include("organizer.jobs.urls")),

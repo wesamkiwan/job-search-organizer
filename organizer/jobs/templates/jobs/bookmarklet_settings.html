@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% comment %}
+Settings → Bookmarklet: the button to drag to the favourites bar. Context:
+  bookmarklet: the "javascript:..." link
+{% endcomment %}
+
+{% block title %}Bookmarklet · Job Search Organizer{% endblock title %}
+
+{% block page_title %}Settings{% endblock page_title %}
+
+{% block content %}
+  {% include "partials/settings_tabs.html" %}
+  <div class="max-w-2xl">
+    <c-card title="Save jobs from any website" description="A bookmark that reads the job ad you are looking at and opens “Add posting” filled in.">
+      <div class="space-y-5 text-sm" x-data="{ clicked: false }">
+        <div>
+          {# Clicking it HERE would read this settings page, so a click only shows a hint. #}
+          <c-button href="{{ bookmarklet }}" @click.prevent="clicked = true">Save job</c-button>
+          <p x-show="clicked" x-cloak role="status" class="mt-2 text-warning">Drag the button to your favourites bar instead of clicking it.</p>
+        </div>
+        <ol class="list-decimal space-y-1 pl-5 text-ink-muted">
+          <li>Show the favourites bar (Ctrl+Shift+B) and drag the button above onto it.</li>
+          <li>Open a job ad on its own page, for example on LinkedIn or Indeed.</li>
+          <li>On LinkedIn, select the job description with the mouse first.</li>
+          <li>Click “Save job”. Check the form, then add the posting.</li>
+        </ol>
+        <details>
+          <summary class="cursor-pointer text-ink-muted">Dragging doesn’t work?</summary>
+          <label for="bookmarklet-code" class="mt-3 block text-ink-muted">Add a bookmark yourself and use this text as its URL:</label>
+          <textarea id="bookmarklet-code" readonly rows="4" @focus="$el.select()"
+                    class="mt-1 w-full rounded-md border border-line-strong bg-surface px-3 py-2 font-mono text-xs">{{ bookmarklet }}</textarea>
+        </details>
+        <p class="text-ink-muted">The organizer must be running. If its address changes, drag the button again.</p>
+      </div>
+    </c-card>
+  </div>
+{% endblock content %}

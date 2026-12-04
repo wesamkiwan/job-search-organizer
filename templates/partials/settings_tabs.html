@@ -1,5 +1,6 @@
 {% comment %}
-Tabs at the top of the settings pages: Preferences (core) and Fields (customfields).
+Tabs at the top of the settings pages: Preferences (core), Fields (customfields)
+and Bookmarklet (jobs).
 The active tab follows the URL namespace of the current page.
 {% endcomment %}
 {% with ns=request.resolver_match.namespace %}
@@ -8,5 +9,7 @@ The active tab follows the URL namespace of the current page.
        class="-mb-px border-b-2 pb-2.5 {% if ns == 'core' %}border-accent font-medium text-ink{% else %}border-transparent text-ink-muted hover:text-ink{% endif %}">Preferences</a>
     <a href="{% url 'customfields:overview' %}" {% if ns == "customfields" %}aria-current="page"{% endif %}
        class="-mb-px border-b-2 pb-2.5 {% if ns == 'customfields' %}border-accent font-medium text-ink{% else %}border-transparent text-ink-muted hover:text-ink{% endif %}">Fields</a>
+    <a href="{% url 'bookmarklet:settings' %}" {% if ns == "bookmarklet" %}aria-current="page"{% endif %}
+       class="-mb-px border-b-2 pb-2.5 {% if ns == 'bookmarklet' %}border-accent font-medium text-ink{% else %}border-transparent text-ink-muted hover:text-ink{% endif %}">Bookmarklet</a>
   </nav>
 {% endwith %}
