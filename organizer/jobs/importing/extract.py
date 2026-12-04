@@ -82,7 +82,7 @@ class ExtractedPosting:
     posting_language: str = ""
     description_html: str = ""  # NOT safe to show yet: see sanitize.py
     description_text: str = ""  # plain text (from meta tags, when there is no HTML)
-    found_via: str = ""  # "json-ld", "meta" or "" (nothing found)
+    found_via: str = ""  # "json-ld", "meta", "page" (bookmarklet) or "" (nothing)
     # What was read, unchanged: the JSON-LD object and the meta tags (for raw_data).
     raw: dict[str, Any] = field(default_factory=dict)
 
@@ -93,15 +93,23 @@ def extract_posting(page_html: str) -> ExtractedPosting:
     parser.feed(page_html)
     parser.close()
 
-    language = _language(parser.lang)
-    job = _find_job_posting(parser.json_ld)
+    posting = extract_from_parts(parser.json_ld, parser.meta, parser.title)
+    posting.posting_language = _language(parser.lang)
+    return posting
+
+
+def extract_from_parts(json_ld: list[str], meta: dict[str, str], title: str) -> ExtractedPosting:
+    """The same, from the parts of a page: JSON-LD texts, meta tags and <title>.
+
+    The bookmarklet sends exactly these parts (capture.py), not the whole page.
+    """
+    job = _find_job_posting(json_ld)
     if job is not None:
         posting = _from_json_ld(job)
-        posting.raw = {"json_ld": job, "meta": parser.meta}
+        posting.raw = {"json_ld": job, "meta": meta}
     else:
-        posting = _from_meta(parser.meta, parser.title)
-        posting.raw = {"meta": parser.meta} if posting.found_via else {}
-    posting.posting_language = language
+        posting = _from_meta(meta, title)
+        posting.raw = {"meta": meta} if posting.found_via else {}
     return posting
 
 
