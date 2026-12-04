@@ -15,7 +15,8 @@ exact documents sent, and improve the search with a dynamic analytics dashboard.
 > versions, and a record of exactly which version was sent with which application.
 > Phase 3, the analytics dashboard, is complete too (v0.4.0), and so is Phase 4 (v0.5.0):
 > custom fields, configurable list columns, saved views and CSV export.
-> v0.6.0 added richer dashboard visuals. Next up: Phase 5 (capturing job postings).
+> v0.6.0 added richer dashboard visuals, and v0.7.0 completes Phase 5: capturing job postings.
+> Next up: Phase 6 (automated job sources).
 
 ## Features
 
@@ -29,6 +30,8 @@ exact documents sent, and improve the search with a dynamic analytics dashboard.
 - Inbox for job postings: new, saved and ignored postings with search and a source
   filter, a preview beside the list, Save / Ignore / Apply with Undo, and keyboard
   shortcuts (press `?` to see them)
+- Import a job from its link, or with a bookmarklet while viewing the ad (also on LinkedIn
+  and Indeed): the form opens filled in, and nothing is saved until you check it
 - Duplicate detection: the same ad written differently (tracking parameters, `www.`) or
   found on another site (same company, title and city) is marked as a possible
   duplicate; the same LinkedIn / StepStone / Indeed job id is saved only once per source
@@ -54,7 +57,7 @@ exact documents sent, and improve the search with a dynamic analytics dashboard.
   light and dark mode, responsive layout, demo data command
 
 **Planned** (see the [roadmap](docs/06-roadmap.md))
-- Import from URLs, a bookmarklet, job APIs and alert emails
+- Automatic job search through job APIs, RSS feeds and alert emails
 
 ## Tech stack
 

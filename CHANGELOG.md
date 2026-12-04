@@ -8,6 +8,10 @@ minor release while the project is in early development (0.x).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-04
+
+Phase 5: capturing job postings.
+
 ### Added
 
 - Bookmarklet (Settings → Bookmarklet): click "Save job" in the favourites bar on a job ad, and
@@ -33,7 +37,6 @@ minor release while the project is in early development (0.x).
   with what happened to them.
 - "Apply" on a posting opens the application form for that job, without typing the job
   again.
-
 - Duplicate detection groundwork for job postings: each posting stores its link without
   tracking parameters, the job's id at LinkedIn, StepStone or Indeed (read from the
   link), and a fingerprint of company, title and city (gender notes such as "(m/w/d)",
@@ -45,8 +48,8 @@ minor release while the project is in early development (0.x).
   job id).
 - `manage.py refresh_posting_identity` recomputes the duplicate signals after the rules
   improved.
-- Postings can hold the description as HTML and the raw imported data (used by the URL
-  import that comes next).
+- Postings can hold the description as HTML and the raw imported data (used by the
+  import).
 
 ## [0.6.0] - 2026-12-02
 
@@ -201,7 +204,8 @@ Phase 0: the foundation.
 - Login and logout with a custom user model, and a settings page.
 - README and MIT license.
 
-[Unreleased]: https://github.com/wesamkiwan/job-search-organizer/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/wesamkiwan/job-search-organizer/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/wesamkiwan/job-search-organizer/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/wesamkiwan/job-search-organizer/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/wesamkiwan/job-search-organizer/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/wesamkiwan/job-search-organizer/compare/v0.3.0...v0.4.0
