@@ -9,15 +9,9 @@ A personal, local-first Django application to organize a job search in Germany: 
 postings from StepStone, LinkedIn and any other source, track every application and the
 exact documents sent, and improve the search with a dynamic analytics dashboard.
 
-> **Status:** Phase 1 (application tracker) is complete: applications with a timeline and
-> pipeline stages, a kanban board, companies and contacts.
-> [Phase 2](docs/06-roadmap.md) (documents) is complete as well: a document library with
-> versions, and a record of exactly which version was sent with which application.
-> Phase 3, the analytics dashboard, is complete too (v0.4.0), and so is Phase 4 (v0.5.0):
-> custom fields, configurable list columns, saved views and CSV export.
-> v0.6.0 added richer dashboard visuals, and v0.7.0 completes Phase 5: capturing job postings.
-> v0.8.0 added tasks and a Docker image for hosting. Next up: backup and restore.
-> Automated job sources (Phase 6) are postponed.
+> **Status:** v0.8.0. Phases 1 to 5 are complete: application tracking, documents, the
+> analytics dashboard, custom fields and capturing job postings, plus tasks and a Docker
+> image for hosting. Next up: backup and restore. Automated job sources (Phase 6) are postponed.
 
 ## Features
 
