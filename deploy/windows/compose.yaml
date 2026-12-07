@@ -1,0 +1,25 @@
+# Runs the organizer on this PC with Docker Desktop. Start-Organizer.ps1 uses this file and
+# fills in the two ${...} values; you don't need to run it by hand.
+name: job-search-organizer
+
+services:
+  web:
+    image: ghcr.io/wesamkiwan/job-search-organizer:latest
+    # Starts again by itself after a crash or a reboot, until you stop it.
+    restart: unless-stopped
+    # 127.0.0.1: only this PC can open the app, not other devices in the network.
+    ports:
+      - "127.0.0.1:${ORGANIZER_PORT:-8765}:8000"
+    # The data folder on your PC becomes /data in the container: the database and your
+    # documents live there and survive updates, restarts and deleting the container.
+    volumes:
+      - "${ORGANIZER_DATA:?ORGANIZER_DATA is not set}:/data"
+    # The secret key, created once by Start-Organizer.ps1 and kept in the data folder.
+    env_file:
+      - "${ORGANIZER_DATA}/organizer.env"
+    environment:
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
+      # There is no HTTPS on this PC. Browsers treat http://localhost as secure, so the login
+      # cookie still works; only the redirect to https:// has to be switched off.
+      DJANGO_SECURE_SSL_REDIRECT: "False"
+      DJANGO_SECURE_HSTS_SECONDS: "0"

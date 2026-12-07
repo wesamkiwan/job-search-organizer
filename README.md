@@ -114,6 +114,28 @@ Demo rows are marked, so `--reset` never touches your own data. The command only
 **Windows:** if printing in the Django shell fails with `UnicodeEncodeError`, switch Python
 to UTF-8 mode once with `setx PYTHONUTF8 1` and restart the terminal.
 
+### Use it on your Windows PC (one icon, data kept)
+
+For everyday use, run the released Docker image instead of the development server. You need
+[Docker Desktop](https://www.docker.com/products/docker-desktop/). Once, in a terminal in the
+project folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File deploy\windows\Install-Organizer.ps1
+```
+
+It creates the data folder `%USERPROFILE%\JobSearchOrganizer` with a secret key, starts the app,
+asks for your login and puts a **Job Search Organizer** icon on the desktop and in the Start
+menu. A double-click starts Docker Desktop if needed, starts the app and opens
+http://localhost:8765/.
+
+- **Your data** (database and documents) lives in that folder, not in the container: it survives
+  restarts, updates and reinstalls. Back up the folder.
+- **Update:** Start menu > *Update Job Search Organizer* downloads the newest release.
+- **Bring existing data along:** add `-ImportFrom .` to copy `db.sqlite3` and `media/` from the
+  project folder (only while the data folder has no database yet).
+- The app only listens on this PC (`127.0.0.1`), not in your network.
+
 ## Development
 
 ### Checks
@@ -153,6 +175,7 @@ static/          Fonts, JavaScript, vendored HTMX + Alpine
 assets/css/      Tailwind source with the design tokens
 tests/           pytest tests
 docs/            Specification and architecture decision records
+deploy/windows/  Desktop icon and scripts to run the Docker image on a Windows PC
 ```
 
 ## Documentation
