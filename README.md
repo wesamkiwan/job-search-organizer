@@ -118,10 +118,10 @@ to UTF-8 mode once with `setx PYTHONUTF8 1` and restart the terminal.
 
 For everyday use, run the released Docker image instead of the development server. You need
 [Docker Desktop](https://www.docker.com/products/docker-desktop/). Once, in a terminal in the
-project folder:
+project folder (works in PowerShell and Git Bash):
 
-```powershell
-powershell -ExecutionPolicy Bypass -File deploy\windows\Install-Organizer.ps1
+```bash
+powershell -ExecutionPolicy Bypass -File deploy/windows/Install-Organizer.ps1
 ```
 
 It creates the data folder `%USERPROFILE%\JobSearchOrganizer` with a secret key, starts the app,

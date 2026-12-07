@@ -4,7 +4,7 @@
 
 .DESCRIPTION
     Run it in a terminal from the project folder:
-        powershell -ExecutionPolicy Bypass -File deploy\windows\Install-Organizer.ps1
+        powershell -ExecutionPolicy Bypass -File deploy/windows/Install-Organizer.ps1
     Running it again is safe: it keeps the data folder, the secret key and the login that
     already exist, and only creates the icons again.
 
