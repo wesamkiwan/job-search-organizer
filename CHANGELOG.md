@@ -8,6 +8,12 @@ minor release while the project is in early development (0.x).
 
 ## [Unreleased]
 
+### Added
+
+- Run the app on a Windows PC with one double-click: `deploy/windows/Install-Organizer.ps1`
+  sets up a data folder, a secret key, the login and desktop/Start menu icons; the icon starts
+  Docker Desktop and the app and opens the browser. Data lives outside the container.
+
 ## [0.8.0] - 2026-12-04
 
 Tasks and follow-ups, and a Docker image for hosting.
